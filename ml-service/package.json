@@ -1,0 +1,16 @@
+{
+  "name": "ml-service",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": ".venv\\Scripts\\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
+    "start": ".venv\\Scripts\\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
+    "dev:watch": ".venv\\Scripts\\python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
+  },
+  "dependencies": {
+    "joblib": "^10.1.1",
+    "numpy": "^0.0.1",
+    "pandas": "^0.0.3",
+    "scikit-learn": "^0.1.0"
+  }
+}

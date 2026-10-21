@@ -1,0 +1,26 @@
+{
+  "name": "lgu-smart-ai-bus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LGU Smart AI Bus Monitoring and Management System",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n client,server,ml -c cyan,green,magenta \"npm run dev -w client\" \"npm run dev -w server\" \"npm run dev --prefix ml-service\"",
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "dev:ml": "npm run dev --prefix ml-service",
+    "build": "npm run build -w client && npm run build -w server",
+    "lint": "npm run lint -w client && npm run lint -w server",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

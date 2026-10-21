@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+:root {
+  --color-bg: #f3f5f8;
+  --color-surface: #ffffff;
+  --color-ink: #152033;
+  --color-muted: #5b6b7f;
+  --color-border: #d7dee8;
+  --color-primary: #1f4e79;
+  --color-primary-dark: #163a5b;
+  --color-accent: #0f766e;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-success: #15803d;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'Source Serif 4', Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background:
+    radial-gradient(circle at top left, rgba(31, 78, 121, 0.08), transparent 28%),
+    linear-gradient(180deg, #eef2f7 0%, var(--color-bg) 45%, #e8edf4 100%);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
