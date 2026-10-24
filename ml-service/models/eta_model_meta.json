@@ -1,7 +1,7 @@
 {
-  "dataset": "synthetic_development",
-  "dataset_note": "Synthetic data is for development only and is NOT real LGU bus data.",
-  "trained_at": "2026-10-13T20:38:28.652331+00:00",
+  "dataset": "heuristic_fallback",
+  "dataset_note": "scikit-learn unavailable (install pandas/numpy/scikit-learn/joblib). Using documented distance/speed heuristic.",
+  "trained_at": "2026-10-24T13:44:02.684218+00:00",
   "features": [
     "remaining_distance_m",
     "recent_speed_mps",
@@ -10,33 +10,16 @@
     "historical_segment_avg_s"
   ],
   "target": "remaining_travel_seconds",
-  "split": {
-    "test_size": 0.2,
-    "random_state": 42,
-    "n_train": 640,
-    "n_test": 160
-  },
   "candidates": {
-    "baseline_historical_avg": {
-      "mae_seconds": 438.52625490200415,
-      "rmse_seconds": 807.8412500183339,
-      "mae_minutes": 7.31
-    },
-    "linear_regression": {
-      "mae_seconds": 328.94818553725133,
-      "rmse_seconds": 530.2379807682953,
-      "mae_minutes": 5.48
-    },
-    "random_forest": {
-      "mae_seconds": 125.8820202046953,
-      "rmse_seconds": 206.8069629665905,
-      "mae_minutes": 2.1
+    "heuristic_distance_speed": {
+      "mae_seconds": null,
+      "mae_minutes": null,
+      "note": "No held-out MAE until sklearn stack is installed"
     }
   },
   "selected": {
-    "model_id": "random_forest",
-    "mae_seconds": 125.8820202046953,
-    "mae_minutes": 2.1
-  },
-  "prediction_reference": "Caller-provided reference_time (default: inference time)."
+    "model_id": "heuristic_distance_speed",
+    "mae_seconds": null,
+    "mae_minutes": null
+  }
 }
