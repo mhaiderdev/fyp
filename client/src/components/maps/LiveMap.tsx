@@ -44,7 +44,7 @@ export function LiveMap({
         ? ([markers[0].lat, markers[0].lng] as L.LatLngExpression)
         : path?.[0]
           ? ([path[0].lat, path[0].lng] as L.LatLngExpression)
-          : ([31.4504, 74.2945] as L.LatLngExpression);
+          : ([31.466352, 74.443526] as L.LatLngExpression);
 
     const map = L.map(containerRef.current, {
       center,

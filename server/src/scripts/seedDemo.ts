@@ -94,31 +94,66 @@ async function main() {
     });
   }
 
+  // User-provided campus-area points (placeholder stop names until Transport names them).
+  const campusGeometry = [
+    { lat: 31.466352, lng: 74.443526 },
+    { lat: 31.469434, lng: 74.447457 },
+    { lat: 31.475728, lng: 74.445884 },
+    { lat: 31.469877, lng: 74.437684 },
+  ];
+  const campusStops = [
+    { name: 'Stop 1', latitude: 31.466352, longitude: 74.443526, sequence: 0 },
+    { name: 'Stop 2', latitude: 31.469434, longitude: 74.447457, sequence: 1 },
+    { name: 'Stop 3', latitude: 31.475728, longitude: 74.445884, sequence: 2 },
+    { name: 'Stop 4', latitude: 31.469877, longitude: 74.437684, sequence: 3 },
+  ];
+
   let route = await Route.findOne({ code: 'R-CAMPUS' });
   if (!route) {
     route = await Route.create({
       code: 'R-CAMPUS',
       name: 'LGU Campus Loop (demo)',
-      description: 'Synthetic Lahore-area demo geometry — not an official university timetable.',
+      description:
+        'Campus-area demo geometry from user coordinates. Stop labels are placeholders pending official LGU names.',
       active: true,
-      geometry: [
-        { lat: 31.4504, lng: 74.2945 },
-        { lat: 31.4600, lng: 74.3000 },
-        { lat: 31.4700, lng: 74.3100 },
-        { lat: 31.4800, lng: 74.3200 },
-      ],
+      geometry: campusGeometry,
     });
-    await Stop.insertMany([
-      { routeId: route._id, name: 'LGU Main Gate', latitude: 31.4504, longitude: 74.2945, sequence: 0, active: true },
-      { routeId: route._id, name: 'Phase Stop', latitude: 31.4600, longitude: 74.3000, sequence: 1, active: true },
-      { routeId: route._id, name: 'City Link', latitude: 31.4800, longitude: 74.3200, sequence: 2, active: true },
-    ]);
+  } else {
+    route.geometry = campusGeometry;
+    route.description =
+      'Campus-area demo geometry from user coordinates. Stop labels are placeholders pending official LGU names.';
+    await route.save();
   }
 
+  await Stop.deleteMany({ routeId: route._id });
+  await Stop.insertMany(
+    campusStops.map((s) => ({
+      routeId: route!._id,
+      name: s.name,
+      latitude: s.latitude,
+      longitude: s.longitude,
+      sequence: s.sequence,
+      active: true,
+    })),
+  );
+
+  // Demo timetable (PKT): campus loop ~45 minutes. Not an official LGU schedule.
+  function demoWindow() {
+    const departure = new Date();
+    departure.setHours(7, 30, 0, 0);
+    const arrival = new Date();
+    arrival.setHours(8, 15, 0, 0);
+    // If today's window already passed, schedule for tomorrow morning.
+    if (arrival.getTime() < Date.now()) {
+      departure.setDate(departure.getDate() + 1);
+      arrival.setDate(arrival.getDate() + 1);
+    }
+    return { departure, arrival };
+  }
+
+  const { departure, arrival } = demoWindow();
   const existingTrip = await Trip.findOne({ code: 'DEMO-TRIP-1' });
   if (!existingTrip) {
-    const departure = new Date(Date.now() + 30 * 60_000);
-    const arrival = new Date(Date.now() + 90 * 60_000);
     await Trip.create({
       code: 'DEMO-TRIP-1',
       routeId: route._id,
@@ -130,6 +165,25 @@ async function main() {
       state: 'SCHEDULED',
       passengerCount: 0,
     });
+  } else {
+    // Always reset demo trip so driver can Start trip again after testing.
+    existingTrip.scheduledDepartureAt = departure;
+    existingTrip.scheduledArrivalAt = arrival;
+    existingTrip.routeId = route._id;
+    existingTrip.busId = bus._id;
+    existingTrip.driverId = driverProfile._id;
+    existingTrip.driverUserId = driverUser._id;
+    existingTrip.state = 'SCHEDULED';
+    existingTrip.passengerCount = 0;
+    existingTrip.set('actualDepartureAt', undefined);
+    existingTrip.set('actualArrivalAt', undefined);
+    existingTrip.set('lastLocation', undefined);
+    existingTrip.set('departureChecklist', undefined);
+    existingTrip.markModified('actualDepartureAt');
+    existingTrip.markModified('actualArrivalAt');
+    existingTrip.markModified('lastLocation');
+    existingTrip.markModified('departureChecklist');
+    await existingTrip.save();
   }
 
   await FeeRecord.findOneAndUpdate(
@@ -152,7 +206,10 @@ async function main() {
   console.log(`  manager: manager@lgu.edu.pk / ManagerPass12!`);
   console.log(`  driver:  driver@lgu.edu.pk / DriverPass12!`);
   console.log(`  student: student@lgu.edu.pk / StudentPass12!`);
-  console.log('  Demo geometry is synthetic for development — not official LGU route data.');
+  console.log('  Route R-CAMPUS uses 4 campus points (Stop 1–4 placeholders).');
+  console.log(
+    `  DEMO-TRIP-1 timetable: depart ${departure.toLocaleString()} → arrive ${arrival.toLocaleString()}`,
+  );
 
   await mongoose.disconnect();
 }

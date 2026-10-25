@@ -86,7 +86,7 @@ export function DriverTripPage() {
       (err) => {
         setGpsStatus('denied');
         setError(
-          `${err.message || 'Location permission denied'}. Use “Simulate movement” for local testing.`,
+          `${err.message || 'Location permission denied'}. Phone GPS needs HTTPS (or localhost). Open the app via an HTTPS tunnel or deployed URL, then Allow location.`,
         );
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
@@ -112,10 +112,10 @@ export function DriverTripPage() {
       );
 
       const fallback: LatLng[] = [
-        { lat: 31.4504, lng: 74.2945 },
-        { lat: 31.4600, lng: 74.3000 },
-        { lat: 31.4700, lng: 74.3100 },
-        { lat: 31.4800, lng: 74.3200 },
+        { lat: 31.466352, lng: 74.443526 },
+        { lat: 31.469434, lng: 74.447457 },
+        { lat: 31.475728, lng: 74.445884 },
+        { lat: 31.469877, lng: 74.437684 },
       ];
 
       const path = densifyPath(geometry.length >= 2 ? geometry : fallback, 10);

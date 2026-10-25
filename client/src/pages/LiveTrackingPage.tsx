@@ -31,7 +31,8 @@ export function LiveTrackingPage() {
   useEffect(() => {
     void load();
     const id = window.setInterval(() => void load(), 5000);
-    const socket = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:4000', {
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    const socket = io(socketUrl, {
       withCredentials: true,
       path: '/socket.io',
     });
@@ -95,7 +96,7 @@ export function LiveTrackingPage() {
         <Notification
           tone="info"
           title="No active trips"
-          message="Ask the driver to open My trips → Start trip → Simulate movement (or allow GPS)."
+          message="Ask the driver to open My trips → Start trip and allow GPS."
         />
       ) : null}
 
@@ -110,13 +111,42 @@ export function LiveTrackingPage() {
               />
             </div>
             <p className="mt-2 text-sm text-[var(--color-muted)]">
-              Bus {trip.bus?.code || '—'} · Route {trip.route?.code || '—'} · Passengers{' '}
-              {trip.passengerCount}
+              Bus {trip.bus?.code || '—'} · Route {trip.route?.code || trip.route?.name || '—'} ·
+              Passengers {trip.passengerCount}
             </p>
+            <p className="mt-3 text-sm">
+              <span className="text-[var(--color-muted)]">Scheduled</span>
+              <br />
+              Depart{' '}
+              {trip.scheduledDepartureAt
+                ? new Date(trip.scheduledDepartureAt).toLocaleString()
+                : '—'}
+              <br />
+              Arrive{' '}
+              {trip.scheduledArrivalAt
+                ? new Date(trip.scheduledArrivalAt).toLocaleString()
+                : '—'}
+            </p>
+            {trip.eta ? (
+              <p className="mt-3 text-sm">
+                <span className="text-[var(--color-muted)]">
+                  Live ETA to {trip.eta.stopName}
+                </span>
+                <br />
+                <strong>~{trip.eta.predictedRemainingMinutes} min</strong>
+                {trip.eta.predictedArrivalAt
+                  ? ` · ~${new Date(trip.eta.predictedArrivalAt).toLocaleTimeString()}`
+                  : ''}
+                <span className="text-[var(--color-muted)]"> · {trip.eta.source}</span>
+              </p>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--color-muted)]">ETA unavailable yet.</p>
+            )}
             {typeof trip.lastLocation?.latitude === 'number' &&
             typeof trip.lastLocation?.longitude === 'number' ? (
-              <p className="mt-3 text-sm">
-                {trip.lastLocation.latitude.toFixed(5)}, {trip.lastLocation.longitude.toFixed(5)}
+              <p className="mt-3 text-sm text-[var(--color-muted)]">
+                GPS {trip.lastLocation.latitude.toFixed(5)},{' '}
+                {trip.lastLocation.longitude.toFixed(5)}
                 <br />
                 Updated{' '}
                 {trip.lastLocation.receivedAt

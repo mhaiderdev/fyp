@@ -6,6 +6,7 @@ import type { EnvConfig } from '../config/env.js';
 import type { AuthMiddleware } from '../middleware/authMiddleware.js';
 import { DeviationIncident } from '../models/DeviationIncident.js';
 import { LocationUpdate } from '../models/LocationUpdate.js';
+import { Stop } from '../models/Stop.js';
 import { Trip } from '../models/Trip.js';
 import { createEtaService } from '../services/etaService.js';
 import { getSystemSettings } from '../services/settingsService.js';
@@ -62,27 +63,70 @@ export function createTrackingRoutes(
         .populate('busId', 'code displayName')
         .populate('routeId', 'code name geometry');
 
-      res.json({
-        staleThresholdSeconds: settings.staleLocationSeconds,
-        googleMapsConfigured: Boolean(env.GOOGLE_MAPS_API_KEY),
-        trips: trips.map((trip) => {
+      const tripsWithEta = await Promise.all(
+        trips.map(async (trip) => {
           const loc = trip.lastLocation;
           const hasFix =
             typeof loc?.latitude === 'number' &&
             typeof loc?.longitude === 'number' &&
             Boolean(loc?.receivedAt);
           const stale = isLocationStale(loc?.receivedAt, settings.staleLocationSeconds);
+
+          let eta: {
+            stopName: string;
+            stopId: string;
+            predictedRemainingMinutes: number;
+            predictedArrivalAt: string | null;
+            source: string;
+          } | null = null;
+
+          try {
+            const destination = await Stop.findOne({ routeId: trip.routeId, active: true }).sort({
+              sequence: -1,
+            });
+            if (destination) {
+              const prediction = await etaService.predictForTripStop(
+                String(trip._id),
+                String(destination._id),
+              );
+              const seconds = Number(prediction.predicted_remaining_seconds);
+              eta = {
+                stopName: destination.name,
+                stopId: String(destination._id),
+                predictedRemainingMinutes: Number.isFinite(seconds)
+                  ? Math.max(1, Math.round(seconds / 60))
+                  : 1,
+                predictedArrivalAt:
+                  typeof prediction.predicted_arrival_at === 'string'
+                    ? prediction.predicted_arrival_at
+                    : null,
+                source: String(prediction.source || prediction.status || 'unknown'),
+              };
+            }
+          } catch {
+            eta = null;
+          }
+
           return {
             id: String(trip._id),
             code: trip.code,
             bus: trip.busId,
             route: trip.routeId,
             passengerCount: trip.passengerCount,
+            scheduledDepartureAt: trip.scheduledDepartureAt,
+            scheduledArrivalAt: trip.scheduledArrivalAt,
             lastLocation: hasFix ? loc : null,
             stale: hasFix ? stale : true,
             live: hasFix && !stale,
+            eta,
           };
         }),
+      );
+
+      res.json({
+        staleThresholdSeconds: settings.staleLocationSeconds,
+        googleMapsConfigured: Boolean(env.GOOGLE_MAPS_API_KEY),
+        trips: tripsWithEta,
       });
     }),
   );
