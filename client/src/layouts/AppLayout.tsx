@@ -30,7 +30,7 @@ const navItems: NavItem[] = [
   { to: '/my-fees', label: 'My fees', roles: ['STUDENT_STAFF'] },
   { to: '/boarding', label: 'Boarding pass', roles: ['STUDENT_STAFF'] },
   { to: '/notifications', label: 'Alerts', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'DRIVER', 'STUDENT_STAFF'] },
-  { to: '/chat', label: 'Assistant', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'DRIVER', 'STUDENT_STAFF'] },
+  { to: '/chat', label: 'Assistant', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'STUDENT_STAFF'] },
   { to: '/settings', label: 'Settings', roles: ['SYSTEM_ADMIN'] },
   { to: '/profile', label: 'Profile', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'DRIVER', 'STUDENT_STAFF'] },
   { to: '/system-status', label: 'Status', public: true },
@@ -45,10 +45,26 @@ export function AppLayout() {
       setUnread(0);
       return;
     }
-    void transportApi
-      .notifications()
-      .then((d) => setUnread(d.unreadCount))
-      .catch(() => setUnread(0));
+
+    let cancelled = false;
+    async function refreshUnread() {
+      try {
+        const data = await transportApi.notifications();
+        if (!cancelled) setUnread(data.unreadCount);
+      } catch {
+        if (!cancelled) setUnread(0);
+      }
+    }
+
+    void refreshUnread();
+    const timer = window.setInterval(() => void refreshUnread(), 15000);
+    const onFocus = () => void refreshUnread();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [auth.status]);
 
   const deduped = navItems.filter((item) => {

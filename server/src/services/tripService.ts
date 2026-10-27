@@ -113,6 +113,16 @@ export async function createTrip(
     ipAddress: ip,
   });
 
+  await notifyUser({
+    recipientUserId: driverUser._id,
+    eventType: 'trip.assigned',
+    title: 'New trip assigned',
+    message: `Trip ${trip.code} was assigned to you. Open My trips to start when ready.`,
+    tripId: trip._id,
+    routeId: trip.routeId,
+    dedupeKey: `trip.assigned:${trip._id}`,
+  });
+
   return trip;
 }
 
@@ -219,12 +229,20 @@ export async function transitionTrip(
     });
   }
   if (nextState === 'COMPLETED') {
-    await notifyRoles(['TRANSPORT_MANAGER', 'SYSTEM_ADMIN'], {
+    await notifyRoles(['TRANSPORT_MANAGER', 'SYSTEM_ADMIN', 'STUDENT_STAFF'], {
       eventType: 'trip.completed',
       title: 'Trip completed',
       message: `Trip ${updated.code} has been completed.`,
       tripId: updated._id,
       dedupeKey: `trip.completed:${updated._id}`,
+    });
+    await notifyUser({
+      recipientUserId: updated.driverUserId,
+      eventType: 'trip.completed',
+      title: 'Trip completed',
+      message: `Trip ${updated.code} was marked completed.`,
+      tripId: updated._id,
+      dedupeKey: `trip.completed.driver:${updated._id}`,
     });
   }
 

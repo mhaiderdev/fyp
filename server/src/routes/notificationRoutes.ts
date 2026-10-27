@@ -59,6 +59,7 @@ export function createNotificationRoutes(_env: EnvConfig, auth: AuthMiddleware):
     '/chat',
     ...guard,
     auth.requireCsrf,
+    auth.requireRoles('SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'STUDENT_STAFF'),
     asyncHandler(async (req, res) => {
       const body = z.object({ message: z.string().min(1).max(1000) }).parse(req.body);
       const result = await answerChat(body.message, {

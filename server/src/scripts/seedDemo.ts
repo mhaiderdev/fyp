@@ -7,12 +7,14 @@ import { loadEnv } from '../config/env.js';
 import { Bus } from '../models/Bus.js';
 import { DriverProfile } from '../models/DriverProfile.js';
 import { FeeRecord } from '../models/FeeRecord.js';
+import { Notification } from '../models/Notification.js';
 import { Route } from '../models/Route.js';
 import { Stop } from '../models/Stop.js';
 import { Trip } from '../models/Trip.js';
 import { User } from '../models/User.js';
 import { hashPassword } from '../utils/password.js';
 import { SystemConfig, DEFAULT_SYSTEM_SETTINGS } from '../models/SystemConfig.js';
+import { notifyUser } from '../services/notificationService.js';
 
 async function ensureUser(input: {
   name: string;
@@ -200,6 +202,60 @@ async function main() {
     },
     { upsert: true },
   );
+
+  const demoTrip = await Trip.findOne({ code: 'DEMO-TRIP-1' });
+
+  // Fresh demo alerts for each role so Alerts pages are populated after seed.
+  await Notification.deleteMany({
+    dedupeKey: {
+      $in: [
+        'demo:admin:welcome',
+        'demo:manager:welcome',
+        'demo:driver:assigned',
+        'demo:student:fee',
+        'demo:student:boarding',
+      ],
+    },
+  });
+
+  await notifyUser({
+    recipientUserId: admin._id,
+    eventType: 'demo.welcome',
+    title: 'Admin workspace ready',
+    message: 'Use Users, Settings, Trips, and Live map to manage the full transport system.',
+    dedupeKey: 'demo:admin:welcome',
+  });
+  await notifyUser({
+    recipientUserId: manager._id,
+    eventType: 'demo.welcome',
+    title: 'Operations workspace ready',
+    message: 'Manage trips, fleet, fees, and deviations from the navigation.',
+    dedupeKey: 'demo:manager:welcome',
+  });
+  await notifyUser({
+    recipientUserId: driverUser._id,
+    eventType: 'trip.assigned',
+    title: 'Demo trip assigned',
+    message: 'DEMO-TRIP-1 is scheduled. Open My trips → Start trip, then verify boarding tokens.',
+    tripId: demoTrip?._id,
+    routeId: route._id,
+    dedupeKey: 'demo:driver:assigned',
+  });
+  await notifyUser({
+    recipientUserId: student._id,
+    eventType: 'fee.updated',
+    title: 'Transport fee is paid',
+    message: 'FALL-2026 fee is PAID. Generate a boarding pass for DEMO-TRIP-1 when ready.',
+    dedupeKey: 'demo:student:fee',
+  });
+  await notifyUser({
+    recipientUserId: student._id,
+    eventType: 'demo.boarding',
+    title: 'Boarding pass tip',
+    message: 'Open Boarding pass, select DEMO-TRIP-1, generate a token, and show it to the driver to scan.',
+    tripId: demoTrip?._id,
+    dedupeKey: 'demo:student:boarding',
+  });
 
   console.log('[seed:demo] Ready');
   console.log(`  admin:   ${admin.email}`);

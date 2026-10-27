@@ -57,7 +57,7 @@ export function AppRouter() {
           <Route path="boarding" element={<ProtectedRoute roles={['STUDENT_STAFF']}><BoardingPage /></ProtectedRoute>} />
           <Route path="scan" element={<ProtectedRoute roles={['DRIVER', 'TRANSPORT_MANAGER', 'SYSTEM_ADMIN']}><DriverScanPage /></ProtectedRoute>} />
           <Route path="notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
-          <Route path="chat" element={<ProtectedRoute><ChatbotPage /></ProtectedRoute>} />
+          <Route path="chat" element={<ProtectedRoute roles={['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'STUDENT_STAFF']}><ChatbotPage /></ProtectedRoute>} />
           <Route path="settings" element={<ProtectedRoute roles={['SYSTEM_ADMIN']}><SettingsPage /></ProtectedRoute>} />
           <Route path="home" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFoundPage />} />

@@ -158,6 +158,15 @@ export async function verifyBoarding(
       ipAddress: ip,
     });
 
+    await notifyUser({
+      recipientUserId: passengerUserId,
+      eventType: 'boarding.accepted',
+      title: 'Boarding accepted',
+      message: `You boarded trip ${lockedTrip.code}.`,
+      tripId: lockedTrip._id,
+      dedupeKey: `boarding.accepted:${lockedTrip._id}:${passengerUserId}`,
+    });
+
     return { record, passengerCount: lockedTrip.passengerCount, capacity: bus.capacity };
   } catch (error) {
     await Trip.updateOne({ _id: lockedTrip._id }, { $inc: { passengerCount: -1 } });

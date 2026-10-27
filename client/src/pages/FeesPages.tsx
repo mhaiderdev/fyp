@@ -122,37 +122,48 @@ export function BoardingPage() {
   const [tripId, setTripId] = useState('');
   const [token, setToken] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    void transportApi.trips().then((d) => setTrips(d.trips.filter((t: any) => t.state === 'SCHEDULED' || t.state === 'IN_PROGRESS')));
+    void transportApi.trips().then((d) => {
+      const boardable = d.trips.filter((t: any) => t.state === 'SCHEDULED' || t.state === 'IN_PROGRESS');
+      setTrips(boardable);
+      if (boardable[0]) setTripId(boardable[0]._id);
+    });
   }, []);
 
   async function issue() {
+    setLoading(true);
     try {
       const res = await transportApi.boardingToken(tripId);
       setToken(res.token);
       setError(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed');
+      setToken(null);
+      setError(err instanceof ApiError ? err.message : 'Failed to generate boarding token');
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
     <div className="space-y-6">
       <h2 className="text-3xl">Boarding pass</h2>
-      <p className="text-[var(--color-muted)]">Generates a short-lived token. Fee amounts are never embedded in the QR payload.</p>
+      <p className="text-[var(--color-muted)]">Generates a short-lived token. Fee amounts are never embedded in the QR payload. Show the QR or paste the token for the driver to verify.</p>
       {error ? <Notification tone="error" title="Error" message={error} /> : null}
       <div className="flex flex-wrap gap-3">
         <select className="rounded-md border px-3 py-2" value={tripId} onChange={(e) => setTripId(e.target.value)}>
           <option value="">Select trip</option>
-          {trips.map((t) => <option key={t._id} value={t._id}>{t.code}</option>)}
+          {trips.map((t) => <option key={t._id} value={t._id}>{t.code} ({t.state})</option>)}
         </select>
-        <Button disabled={!tripId} onClick={() => void issue()}>Generate token</Button>
+        <Button disabled={!tripId || loading} onClick={() => void issue()}>
+          {loading ? 'Generating…' : 'Generate token'}
+        </Button>
       </div>
       {token ? (
         <div className="rounded-xl border bg-white p-5 inline-flex flex-col items-center gap-3">
           <QRCodeSVG value={token.token} size={180} />
-          <code className="text-xs break-all max-w-sm">{token.token}</code>
+          <code className="text-xs break-all max-w-sm select-all">{token.token}</code>
           <p className="text-sm text-[var(--color-muted)]">Expires {new Date(token.expiresAt).toLocaleString()}</p>
         </div>
       ) : null}
@@ -168,15 +179,22 @@ export function DriverScanPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void transportApi.trips().then((d) => setTrips(d.trips));
+    void transportApi.trips().then((d) => {
+      const boardable = d.trips.filter((t: any) => t.state === 'SCHEDULED' || t.state === 'IN_PROGRESS');
+      setTrips(boardable);
+      const active = boardable.find((t: any) => t.state === 'IN_PROGRESS') || boardable[0];
+      if (active) setTripId(active._id);
+    });
   }, []);
 
   async function verify() {
     try {
-      const res = await transportApi.verifyBoarding({ tripId, token });
+      const res = await transportApi.verifyBoarding({ tripId, token: token.trim() });
       setResult(res);
       setError(null);
+      setToken('');
     } catch (err) {
+      setResult(null);
       setError(err instanceof ApiError ? err.message : 'Verification failed');
     }
   }
@@ -196,10 +214,10 @@ export function DriverScanPage() {
       <div className="grid gap-3 max-w-xl">
         <select className="rounded-md border px-3 py-2" value={tripId} onChange={(e) => setTripId(e.target.value)}>
           <option value="">Trip</option>
-          {trips.map((t) => <option key={t._id} value={t._id}>{t.code}</option>)}
+          {trips.map((t) => <option key={t._id} value={t._id}>{t.code} ({t.state})</option>)}
         </select>
         <textarea className="rounded-md border px-3 py-2" rows={3} placeholder="Boarding token" value={token} onChange={(e) => setToken(e.target.value)} />
-        <Button disabled={!tripId || !token} onClick={() => void verify()}>Verify</Button>
+        <Button disabled={!tripId || !token.trim()} onClick={() => void verify()}>Verify</Button>
       </div>
     </div>
   );
@@ -246,11 +264,21 @@ export function ChatbotPage() {
 export function NotificationsPage() {
   const [items, setItems] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
-    const data = await transportApi.notifications();
-    setItems(data.notifications);
-    setUnread(data.unreadCount);
+    setLoading(true);
+    try {
+      const data = await transportApi.notifications();
+      setItems(data.notifications);
+      setUnread(data.unreadCount);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to load notifications');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -261,26 +289,36 @@ export function NotificationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-3xl">Notifications ({unread} unread)</h2>
-        <Button variant="secondary" onClick={() => void transportApi.readAllNotifications().then(load)}>Mark all read</Button>
+        <Button variant="secondary" disabled={loading || items.length === 0} onClick={() => void transportApi.readAllNotifications().then(load)}>
+          Mark all read
+        </Button>
       </div>
+      {error ? <Notification tone="error" title="Error" message={error} /> : null}
       <div className="space-y-3">
-        {items.map((n) => (
-          <article key={n._id} className="rounded-xl border bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-medium">{n.title}</h3>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">{n.message}</p>
-                <p className="mt-2 text-xs text-[var(--color-muted)]">{new Date(n.createdAt).toLocaleString()}</p>
-              </div>
-              {!n.readAt ? (
-                <Button variant="ghost" onClick={() => void transportApi.readNotification(n._id).then(load)}>Mark read</Button>
-              ) : (
-                <StatusBadge label="Read" tone="neutral" />
-              )}
-            </div>
-          </article>
-        ))}
-        {items.length === 0 ? <Spinner label="No notifications yet" /> : null}
+        {loading ? <Spinner label="Loading alerts…" /> : null}
+        {!loading
+          ? items.map((n) => (
+              <article key={n._id} className="rounded-xl border bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-medium">{n.title}</h3>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">{n.message}</p>
+                    <p className="mt-2 text-xs text-[var(--color-muted)]">{new Date(n.createdAt).toLocaleString()}</p>
+                  </div>
+                  {!n.readAt ? (
+                    <Button variant="ghost" onClick={() => void transportApi.readNotification(n._id).then(load)}>
+                      Mark read
+                    </Button>
+                  ) : (
+                    <StatusBadge label="Read" tone="neutral" />
+                  )}
+                </div>
+              </article>
+            ))
+          : null}
+        {!loading && items.length === 0 ? (
+          <Notification tone="info" title="No alerts yet" message="Trip, boarding, fee, and deviation events will appear here for your account." />
+        ) : null}
       </div>
     </div>
   );
