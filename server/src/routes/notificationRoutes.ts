@@ -69,7 +69,7 @@ export function createNotificationRoutes(_env: EnvConfig, auth: AuthMiddleware):
       res.json({
         ...result,
         llmConfigured: false,
-        note: 'FAQ/live retrieval fallback is active. External LLM RAG is not configured.',
+        note: 'Answers use role-scoped live MongoDB data and approved FAQ. No external LLM required.',
       });
     }),
   );

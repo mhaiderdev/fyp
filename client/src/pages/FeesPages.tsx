@@ -6,6 +6,7 @@ import { DataTable } from '../components/ui/DataTable';
 import { Notification } from '../components/ui/Notification';
 import { Spinner } from '../components/ui/Spinner';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { useAuth } from '../context/AuthContext';
 import { ApiError, apiRequest } from '../services/apiClient';
 import { transportApi } from '../services/transportApi';
 import { formatCnic } from '../utils/cnic';
@@ -639,14 +640,35 @@ export function DriverScanPage() {
 }
 
 export function ChatbotPage() {
-  const [message, setMessage] = useState('How does boarding QR work?');
-  const [answer, setAnswer] = useState<any>(null);
+  const auth = useAuth();
+  const isAdmin = auth.user?.role === 'SYSTEM_ADMIN' || auth.user?.role === 'TRANSPORT_MANAGER';
+  const suggestions = isAdmin
+    ? ['List buses', 'Show routes', 'Running trips', 'Drivers', 'Fee summary']
+    : [
+        'My profile',
+        'My fees',
+        'My route and stop',
+        'My driver',
+        'When is my bus / ETA',
+        'How does boarding QR work?',
+      ];
+  const [message, setMessage] = useState(suggestions[0]);
+  const [result, setResult] = useState<{ q: string; a: string; mode?: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  async function ask() {
+  async function ask(text?: string) {
+    const q = (text ?? message).trim();
+    if (!q) return;
+    setMessage(q);
     setLoading(true);
+    setError(null);
+    setResult(null);
     try {
-      setAnswer(await transportApi.chat(message));
+      const res = await transportApi.chat(q);
+      setResult({ q, a: res.answer, mode: res.mode });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Assistant request failed');
     } finally {
       setLoading(false);
     }
@@ -654,20 +676,45 @@ export function ChatbotPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl">Transport assistant</h2>
-      <Notification tone="info" title="FAQ + live retrieval" message="External LLM RAG is not configured. Answers use approved FAQ content and authenticated live lookups where permitted." />
+      <div>
+        <h2 className="text-3xl">Transport assistant</h2>
+        <p className="mt-1 text-sm text-[var(--color-muted)]">
+          Ask in English. Answers use live database data for your role
+          {isAdmin
+            ? ' (fleet, routes, drivers, running trips — not other students’ private records)'
+            : ' (your profile, fees, route, driver name/bus plate, ETA only)'}.
+        </p>
+      </div>
+      <Notification
+        tone="info"
+        title="Live retrieval assistant"
+        message="No external LLM is required. The assistant reads buses, routes, trips, fees, and your own profile from MongoDB."
+      />
+      {error ? <Notification tone="error" title="Error" message={error} /> : null}
+      <div className="flex flex-wrap gap-2">
+        {suggestions.map((s) => (
+          <Button key={s} variant="secondary" disabled={loading} onClick={() => void ask(s)}>
+            {s}
+          </Button>
+        ))}
+      </div>
       <div className="space-y-3 rounded-xl border bg-white p-5">
-        <textarea className="w-full rounded-md border px-3 py-2" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />
-        <Button onClick={() => void ask()} disabled={loading}>{loading ? 'Thinking…' : 'Ask'}</Button>
-        {answer ? (
-          <div className="space-y-2 text-sm">
-            <p>{answer.answer}</p>
-            {answer.sources?.length ? (
-              <ul className="text-[var(--color-muted)]">
-                {answer.sources.map((s: any, i: number) => (
-                  <li key={i}>Source: {s.title}</li>
-                ))}
-              </ul>
+        <textarea
+          className="w-full rounded-md border px-3 py-2"
+          rows={3}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Type your question in English…"
+        />
+        <Button onClick={() => void ask()} disabled={loading || !message.trim()}>
+          {loading ? 'Looking up live data…' : 'Ask'}
+        </Button>
+        {result ? (
+          <div className="space-y-2 rounded-lg border bg-slate-50 p-3 text-sm">
+            <p className="font-medium text-[var(--color-primary)]">You: {result.q}</p>
+            <p className="whitespace-pre-wrap">{result.a}</p>
+            {result.mode ? (
+              <p className="text-xs text-[var(--color-muted)]">Mode: {result.mode}</p>
             ) : null}
           </div>
         ) : null}
