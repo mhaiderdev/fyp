@@ -30,6 +30,8 @@ const env: EnvConfig = {
   AUTH_TOKEN_TTL_SECONDS: 3600,
   LOGIN_RATE_LIMIT_WINDOW_MS: 60_000,
   LOGIN_RATE_LIMIT_MAX: 1000,
+  WHATSAPP_WEB_ENABLED: false,
+  WHATSAPP_WEBHOOK_URL: '',
 };
 
 function createTestApp() {
@@ -253,10 +255,15 @@ describe('Phase 3 transport lifecycle', () => {
       .set('x-csrf-token', driverCsrf)
       .expect(200);
 
+    // Manual complete is disabled — trips auto-end after 6 hours.
     await driver
       .post(`/api/transport/trips/${tripId}/complete`)
       .set('x-csrf-token', driverCsrf)
-      .expect(200);
+      .expect(403);
+
+    const { autoCompleteExpiredTrips } = await import('../services/tripService.js');
+    await Trip.findByIdAndUpdate(tripId, { liveEndsAt: new Date(Date.now() - 1000) });
+    await autoCompleteExpiredTrips();
 
     await driver
       .post(`/api/transport/trips/${tripId}/start`)

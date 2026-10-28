@@ -11,6 +11,9 @@ export type TripAttrs = {
   driverUserId: mongoose.Types.ObjectId;
   scheduledDepartureAt: Date;
   scheduledArrivalAt: Date;
+  dropoffDepartureAt?: Date;
+  boardingQrToken?: string;
+  liveEndsAt?: Date;
   actualDepartureAt?: Date;
   actualArrivalAt?: Date;
   state: TripState;
@@ -45,6 +48,9 @@ const tripSchema = new Schema<TripAttrs>(
     driverUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     scheduledDepartureAt: { type: Date, required: true, index: true },
     scheduledArrivalAt: { type: Date, required: true },
+    dropoffDepartureAt: { type: Date },
+    boardingQrToken: { type: String, trim: true, maxlength: 120 },
+    liveEndsAt: { type: Date },
     actualDepartureAt: { type: Date },
     actualArrivalAt: { type: Date },
     state: { type: String, enum: TRIP_STATES, default: 'SCHEDULED', index: true },

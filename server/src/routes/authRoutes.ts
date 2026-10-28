@@ -23,6 +23,14 @@ export function createAuthRoutes(env: EnvConfig, auth: AuthMiddleware): Router {
     },
   });
 
+  router.post('/register/student', loginLimiter, (req, res, next) => {
+    void controller.registerStudent(req, res, next);
+  });
+
+  router.post('/register/driver', loginLimiter, (req, res, next) => {
+    void controller.registerDriver(req, res, next);
+  });
+
   router.post('/login', loginLimiter, (req, res, next) => {
     void controller.login(req, res, next);
   });

@@ -2,7 +2,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 
 export function ProfilePage() {
-  const { user, permissions } = useAuth();
+  const { user } = useAuth();
 
   if (!user) return null;
 
@@ -11,7 +11,7 @@ export function ProfilePage() {
       <div>
         <h2 className="text-3xl">Profile</h2>
         <p className="mt-2 text-[var(--color-muted)]">
-          Your authenticated account details. Role and permissions come from the server session.
+          Your authenticated account details.
         </p>
       </div>
 
@@ -29,10 +29,35 @@ export function ProfilePage() {
             <dt className="text-[var(--color-muted)]">Email</dt>
             <dd className="font-medium">{user.email}</dd>
           </div>
-          <div>
-            <dt className="text-[var(--color-muted)]">University ID</dt>
-            <dd className="font-medium">{user.universityId || '—'}</dd>
-          </div>
+          {user.role === 'DRIVER' ? (
+            <>
+              <div>
+                <dt className="text-[var(--color-muted)]">Phone number</dt>
+                <dd className="font-medium">{user.phone || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-[var(--color-muted)]">License number</dt>
+                <dd className="font-medium">{user.licenseNumber || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-[var(--color-muted)]">Bus plate number</dt>
+                <dd className="font-medium">{user.busPlateNumber || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-[var(--color-muted)]">Bus name</dt>
+                <dd className="font-medium">{user.busName || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-[var(--color-muted)]">Seat capacity</dt>
+                <dd className="font-medium">{user.seatCapacity ?? '—'}</dd>
+              </div>
+            </>
+          ) : (
+            <div>
+              <dt className="text-[var(--color-muted)]">University ID</dt>
+              <dd className="font-medium">{user.universityId || '—'}</dd>
+            </div>
+          )}
           <div>
             <dt className="text-[var(--color-muted)]">Last login</dt>
             <dd className="font-medium">
@@ -40,15 +65,6 @@ export function ProfilePage() {
             </dd>
           </div>
         </dl>
-      </section>
-
-      <section className="rounded-xl border border-[var(--color-border)] bg-white p-5">
-        <h3 className="text-xl">Permissions</h3>
-        <ul className="mt-3 grid gap-2 text-sm text-[var(--color-muted)] sm:grid-cols-2">
-          {permissions.map((permission) => (
-            <li key={permission}>{permission}</li>
-          ))}
-        </ul>
       </section>
     </div>
   );

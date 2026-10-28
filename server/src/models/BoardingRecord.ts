@@ -8,6 +8,9 @@ export type BoardingRecordAttrs = {
   rejectionReason?: string;
   tokenId?: mongoose.Types.ObjectId;
   boardedAt: Date;
+  /** First boarding time stays in boardedAt; every QR re-scan updates these. */
+  lastScanAt?: Date;
+  scanCount?: number;
   correctionReason?: string;
   correctedAt?: Date;
   correctedBy?: mongoose.Types.ObjectId;
@@ -26,6 +29,8 @@ const boardingRecordSchema = new Schema<BoardingRecordAttrs>(
     rejectionReason: { type: String, trim: true, maxlength: 240 },
     tokenId: { type: Schema.Types.ObjectId, ref: 'BoardingToken' },
     boardedAt: { type: Date, required: true },
+    lastScanAt: { type: Date, index: true },
+    scanCount: { type: Number, default: 1, min: 1 },
     correctionReason: { type: String, trim: true, maxlength: 500 },
     correctedAt: { type: Date },
     correctedBy: { type: Schema.Types.ObjectId, ref: 'User' },

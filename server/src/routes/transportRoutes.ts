@@ -9,7 +9,8 @@ import { Route } from '../models/Route.js';
 import { Stop } from '../models/Stop.js';
 import { Trip } from '../models/Trip.js';
 import { User } from '../models/User.js';
-import { createTrip, transitionTrip } from '../services/tripService.js';
+import { createTrip, restartOrStartDriverTrip, transitionTrip } from '../services/tripService.js';
+import { assignDriverRoute, routeAvailability, searchRoutesByStop } from '../services/campusService.js';
 import { AppError } from '../utils/errors.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { pageMeta, paginate, paginationSchema } from '../utils/pagination.js';
@@ -48,7 +49,11 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
       const { skip, limit } = paginate(page, pageSize);
       const [total, rows] = await Promise.all([
         Bus.countDocuments(filter),
-        Bus.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+        Bus.find(filter)
+          .populate('assignedDriverUserId', 'name email status')
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit),
       ]);
       res.json({ buses: rows, meta: pageMeta(total, page, pageSize) });
     }),
@@ -121,6 +126,7 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
           description: z.string().max(500).optional(),
           geometry: z.array(latLngSchema).default([]),
           active: z.boolean().optional(),
+          fare: z.number().min(0).optional(),
           stops: z
             .array(
               z.object({
@@ -141,6 +147,7 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
         description: body.description,
         geometry: body.geometry,
         active: body.active ?? true,
+        fare: body.fare ?? 15000,
       });
 
       if (body.stops?.length) {
@@ -218,7 +225,10 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
     ...guard,
     auth.requirePermission('buses:manage', 'trips:manage', 'trips:own_view'),
     asyncHandler(async (_req, res) => {
-      const drivers = await DriverProfile.find().populate('userId', 'name email status role');
+      const drivers = await DriverProfile.find()
+        .populate('userId', 'name email status role cnic')
+        .populate('assignedRouteId', 'code name')
+        .populate('busId', 'code registrationNumber');
       res.json({ drivers });
     }),
   );
@@ -247,6 +257,33 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
     }),
   );
 
+  router.patch(
+    '/drivers/:id/assign-route',
+    ...manager,
+    asyncHandler(async (req, res) => {
+      const body = z.object({ routeId: z.string().min(1) }).parse(req.body);
+      const driver = await assignDriverRoute(req.params.id, body.routeId);
+      res.json({ driver });
+    }),
+  );
+
+  router.get(
+    '/route-availability',
+    ...guard,
+    asyncHandler(async (_req, res) => {
+      res.json({ routes: await routeAvailability() });
+    }),
+  );
+
+  router.get(
+    '/stops/search',
+    ...guard,
+    asyncHandler(async (req, res) => {
+      const q = typeof req.query.q === 'string' ? req.query.q : '';
+      res.json({ results: await searchRoutesByStop(q) });
+    }),
+  );
+
   // ---- Trips ----
   router.get(
     '/trips',
@@ -257,8 +294,22 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
       const filter: Record<string, unknown> = {};
       if (state) filter.state = state;
 
+      const serialize = (rows: Array<{ toObject: () => Record<string, unknown> }>) =>
+        rows.map((trip) => {
+          const obj = trip.toObject();
+          if (req.auth!.role === 'STUDENT_STAFF') delete obj.boardingQrToken;
+          return obj;
+        });
+
       if (req.auth!.role === 'DRIVER') {
         filter.driverUserId = req.auth!.userId;
+        const trips = await Trip.find(filter)
+          .populate('routeId', 'code name')
+          .populate('busId', 'code displayName capacity registrationNumber')
+          .sort({ scheduledDepartureAt: -1 })
+          .limit(50);
+        res.json({ trips: serialize(trips), meta: pageMeta(trips.length, 1, 50) });
+        return;
       }
 
       const { skip, limit } = paginate(page, pageSize);
@@ -266,12 +317,12 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
         Trip.countDocuments(filter),
         Trip.find(filter)
           .populate('routeId', 'code name')
-          .populate('busId', 'code displayName capacity')
+          .populate('busId', 'code displayName capacity registrationNumber')
           .sort({ scheduledDepartureAt: -1 })
           .skip(skip)
           .limit(limit),
       ]);
-      res.json({ trips, meta: pageMeta(total, page, pageSize) });
+      res.json({ trips: serialize(trips), meta: pageMeta(total, page, pageSize) });
     }),
   );
 
@@ -298,12 +349,13 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
     asyncHandler(async (req, res) => {
       const body = z
         .object({
-          code: z.string().min(2).max(40),
+          code: z.string().min(2).max(40).optional(),
           routeId: z.string(),
           busId: z.string(),
           driverProfileId: z.string(),
           scheduledDepartureAt: z.string(),
           scheduledArrivalAt: z.string(),
+          dropoffDepartureAt: z.string().optional(),
         })
         .parse(req.body);
       const trip = await createTrip({ userId: req.auth!.userId }, body, req.ip);
@@ -321,6 +373,19 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
         req.params.id,
         'IN_PROGRESS',
         undefined,
+        req.ip,
+      );
+      res.json({ trip });
+    }),
+  );
+
+  router.post(
+    '/trips/start-session',
+    ...guard,
+    auth.requireCsrf,
+    asyncHandler(async (req, res) => {
+      const trip = await restartOrStartDriverTrip(
+        { userId: req.auth!.userId, role: req.auth!.role },
         req.ip,
       );
       res.json({ trip });

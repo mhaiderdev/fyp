@@ -17,7 +17,14 @@ export function createSocketServer(httpServer: HttpServer, env: EnvConfig): Serv
   const io = new Server(httpServer, {
     path: env.SOCKET_PATH,
     cors: {
-      origin: env.SOCKET_CORS_ORIGIN,
+      origin:
+        env.NODE_ENV === 'production'
+          ? env.SOCKET_CORS_ORIGIN
+          : [
+              env.SOCKET_CORS_ORIGIN,
+              env.FRONTEND_URL,
+              /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d+)?$/,
+            ],
       methods: ['GET', 'POST'],
       credentials: true,
     },
@@ -31,8 +38,21 @@ export function createSocketServer(httpServer: HttpServer, env: EnvConfig): Serv
       if (!token) return next(new Error('Unauthenticated'));
       const payload = verifyAuthToken(token, env.JWT_SECRET);
       const user = await User.findById(payload.sub).select('_id role status');
-      if (!user || user.status !== 'ACTIVE') return next(new Error('Unauthenticated'));
+      if (!user || user.status === 'DISABLED') return next(new Error('Unauthenticated'));
       socket.data.auth = { userId: String(user._id), role: user.role };
+      if (user.role === 'DRIVER') {
+        socket.join(`driver:${String(user._id)}`);
+        // Also join active/scheduled trips so boarding:accepted always reaches the driver.
+        void Trip.find({
+          driverUserId: user._id,
+          state: { $in: ['SCHEDULED', 'IN_PROGRESS'] },
+        })
+          .select('_id')
+          .then((trips) => {
+            for (const t of trips) socket.join(`trip:${String(t._id)}`);
+          })
+          .catch(() => undefined);
+      }
       next();
     } catch {
       next(new Error('Unauthenticated'));

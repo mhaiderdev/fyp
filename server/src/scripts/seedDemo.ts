@@ -2,6 +2,7 @@
  * Seeds a demo fleet, route (Lahore-area coordinates), users, trip, and fee.
  * Does not overwrite an existing SYSTEM_ADMIN password.
  */
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { loadEnv } from '../config/env.js';
 import { Bus } from '../models/Bus.js';
@@ -10,11 +11,13 @@ import { FeeRecord } from '../models/FeeRecord.js';
 import { Notification } from '../models/Notification.js';
 import { Route } from '../models/Route.js';
 import { Stop } from '../models/Stop.js';
+import { StudentStaffProfile } from '../models/StudentStaffProfile.js';
 import { Trip } from '../models/Trip.js';
 import { User } from '../models/User.js';
 import { hashPassword } from '../utils/password.js';
 import { SystemConfig, DEFAULT_SYSTEM_SETTINGS } from '../models/SystemConfig.js';
 import { notifyUser } from '../services/notificationService.js';
+import { seedLguRoutes } from './seedLguRoutes.js';
 
 async function ensureUser(input: {
   name: string;
@@ -46,18 +49,14 @@ async function main() {
     { upsert: true },
   );
 
+  const lguRouteCount = await seedLguRoutes();
+  console.log(`[seed:demo] LGU official routes upserted: ${lguRouteCount}`);
+
   const admin = await ensureUser({
     name: 'System Administrator',
     email: env.SEED_ADMIN_EMAIL || 'admin@lgu.edu.pk',
     role: 'SYSTEM_ADMIN',
     password: env.SEED_ADMIN_PASSWORD || 'change-me-now-please',
-  });
-
-  const manager = await ensureUser({
-    name: 'Transport Manager',
-    email: 'manager@lgu.edu.pk',
-    role: 'TRANSPORT_MANAGER',
-    password: 'ManagerPass12!',
   });
 
   const driverUser = await ensureUser({
@@ -79,9 +78,14 @@ async function main() {
   if (!driverProfile) {
     driverProfile = await DriverProfile.create({
       userId: driverUser._id,
-      licenseNumber: 'LGU-LIC-1001',
-      phone: '0300-0000000',
+      licenseNumber: 'LEH-2026-01',
+      phone: '03000000000',
+      busRegistrationNumber: 'LEH-2026-01',
     });
+  } else {
+    driverProfile.busRegistrationNumber = driverProfile.busRegistrationNumber || 'LEH-2026-01';
+    driverProfile.phone = (driverProfile.phone || '03000000000').replace(/\D/g, '') || '03000000000';
+    await driverProfile.save();
   }
 
   let bus = await Bus.findOne({ code: 'LGU-01' });
@@ -93,8 +97,14 @@ async function main() {
       capacity: 40,
       status: 'ACTIVE',
       model: 'Coaster',
+      assignedDriverUserId: driverUser._id,
     });
+  } else {
+    bus.assignedDriverUserId = driverUser._id;
+    await bus.save();
   }
+  driverProfile.busId = bus._id;
+  await driverProfile.save();
 
   // User-provided campus-area points (placeholder stop names until Transport names them).
   const campusGeometry = [
@@ -118,14 +128,36 @@ async function main() {
       description:
         'Campus-area demo geometry from user coordinates. Stop labels are placeholders pending official LGU names.',
       active: true,
+      fare: 15000,
       geometry: campusGeometry,
     });
   } else {
     route.geometry = campusGeometry;
+    route.fare = route.fare ?? 15000;
     route.description =
       'Campus-area demo geometry from user coordinates. Stop labels are placeholders pending official LGU names.';
     await route.save();
   }
+
+  driverProfile.assignedRouteId = route._id;
+  await driverProfile.save();
+
+  await StudentStaffProfile.findOneAndUpdate(
+    { userId: student._id },
+    {
+      userId: student._id,
+      universityId: student.universityId || 'LGU-STU-1001',
+      rollNumber: student.universityId || 'LGU-STU-1001',
+      guardianName: 'Demo Guardian',
+      guardianAddress: 'Lahore Garrison University area',
+      studentAddress: 'LGU student hostel',
+      phone: '03007654321',
+      guardianPhone: '03001234567',
+      assignedRouteId: route._id,
+      boardingCardStatus: 'PAID',
+    },
+    { upsert: true },
+  );
 
   await Stop.deleteMany({ routeId: route._id });
   await Stop.insertMany(
@@ -154,6 +186,12 @@ async function main() {
   }
 
   const { departure, arrival } = demoWindow();
+  const dropoff = new Date(departure);
+  dropoff.setHours(16, 0, 0, 0);
+  if (dropoff.getTime() <= departure.getTime()) {
+    dropoff.setDate(dropoff.getDate() + 1);
+  }
+  const boardingQrToken = crypto.randomBytes(18).toString('base64url');
   const existingTrip = await Trip.findOne({ code: 'DEMO-TRIP-1' });
   if (!existingTrip) {
     await Trip.create({
@@ -164,6 +202,8 @@ async function main() {
       driverUserId: driverUser._id,
       scheduledDepartureAt: departure,
       scheduledArrivalAt: arrival,
+      dropoffDepartureAt: dropoff,
+      boardingQrToken,
       state: 'SCHEDULED',
       passengerCount: 0,
     });
@@ -171,6 +211,8 @@ async function main() {
     // Always reset demo trip so driver can Start trip again after testing.
     existingTrip.scheduledDepartureAt = departure;
     existingTrip.scheduledArrivalAt = arrival;
+    existingTrip.dropoffDepartureAt = dropoff;
+    existingTrip.boardingQrToken = existingTrip.boardingQrToken || boardingQrToken;
     existingTrip.routeId = route._id;
     existingTrip.busId = bus._id;
     existingTrip.driverId = driverProfile._id;
@@ -181,10 +223,12 @@ async function main() {
     existingTrip.set('actualArrivalAt', undefined);
     existingTrip.set('lastLocation', undefined);
     existingTrip.set('departureChecklist', undefined);
+    existingTrip.set('liveEndsAt', undefined);
     existingTrip.markModified('actualDepartureAt');
     existingTrip.markModified('actualArrivalAt');
     existingTrip.markModified('lastLocation');
     existingTrip.markModified('departureChecklist');
+    existingTrip.markModified('liveEndsAt');
     await existingTrip.save();
   }
 
@@ -197,7 +241,7 @@ async function main() {
       currency: 'PKR',
       status: 'PAID',
       managedManually: true,
-      lastChangedBy: manager._id,
+      lastChangedBy: admin._id,
       paymentReference: 'DEMO-MANUAL',
     },
     { upsert: true },
@@ -210,7 +254,6 @@ async function main() {
     dedupeKey: {
       $in: [
         'demo:admin:welcome',
-        'demo:manager:welcome',
         'demo:driver:assigned',
         'demo:student:fee',
         'demo:student:boarding',
@@ -226,17 +269,10 @@ async function main() {
     dedupeKey: 'demo:admin:welcome',
   });
   await notifyUser({
-    recipientUserId: manager._id,
-    eventType: 'demo.welcome',
-    title: 'Operations workspace ready',
-    message: 'Manage trips, fleet, fees, and deviations from the navigation.',
-    dedupeKey: 'demo:manager:welcome',
-  });
-  await notifyUser({
     recipientUserId: driverUser._id,
     eventType: 'trip.assigned',
     title: 'Demo trip assigned',
-    message: 'DEMO-TRIP-1 is scheduled. Open My trips → Start trip, then verify boarding tokens.',
+    message: 'DEMO-TRIP-1 is scheduled. Open My trips → Start trip, then students can scan the trip QR.',
     tripId: demoTrip?._id,
     routeId: route._id,
     dedupeKey: 'demo:driver:assigned',
@@ -245,21 +281,20 @@ async function main() {
     recipientUserId: student._id,
     eventType: 'fee.updated',
     title: 'Transport fee is paid',
-    message: 'FALL-2026 fee is PAID. Generate a boarding pass for DEMO-TRIP-1 when ready.',
+    message: 'FALL-2026 fee is PAID. Open Boarding to generate a pass, then scan the bus QR.',
     dedupeKey: 'demo:student:fee',
   });
   await notifyUser({
     recipientUserId: student._id,
     eventType: 'demo.boarding',
-    title: 'Boarding pass tip',
-    message: 'Open Boarding pass, select DEMO-TRIP-1, generate a token, and show it to the driver to scan.',
+    title: 'Boarding QR tip',
+    message: 'Open Boarding, generate your pass, then scan the QR shown on the driver portal.',
     tripId: demoTrip?._id,
     dedupeKey: 'demo:student:boarding',
   });
 
   console.log('[seed:demo] Ready');
   console.log(`  admin:   ${admin.email}`);
-  console.log(`  manager: manager@lgu.edu.pk / ManagerPass12!`);
   console.log(`  driver:  driver@lgu.edu.pk / DriverPass12!`);
   console.log(`  student: student@lgu.edu.pk / StudentPass12!`);
   console.log('  Route R-CAMPUS uses 4 campus points (Stop 1–4 placeholders).');

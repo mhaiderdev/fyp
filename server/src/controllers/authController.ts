@@ -4,9 +4,12 @@ import type { UserService } from '../services/userService.js';
 import {
   createUserSchema,
   loginSchema,
+  registerDriverSchema,
+  registerStudentSchema,
   updateUserRoleSchema,
   updateUserStatusSchema,
 } from '../validators/authValidators.js';
+import { driverAccountDetails, registerDriver, registerStudent } from '../services/campusService.js';
 import { ROLE_PERMISSIONS } from '../types/roles.js';
 import { AppError } from '../utils/errors.js';
 
@@ -16,11 +19,59 @@ function clientIp(req: Request): string | undefined {
 
 export function createAuthController(authService: AuthService, userService: UserService) {
   return {
+    async registerStudent(req: Request, res: Response, next: NextFunction) {
+      try {
+        const input = registerStudentSchema.parse(req.body);
+        const result = await registerStudent(input);
+        res.status(201).json({
+          ok: true,
+          message: 'Student account created. You can sign in now.',
+          ...result,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    async registerDriver(req: Request, res: Response, next: NextFunction) {
+      try {
+        const input = registerDriverSchema.parse(req.body);
+        const result = await registerDriver(input);
+        const { csrfToken } = authService.setAuthCookies(res, {
+          _id: result.id,
+          role: result.role,
+        });
+
+        res.status(201).json({
+          ok: true,
+          user: {
+            id: result.id,
+            name: result.name,
+            email: result.email,
+            role: result.role,
+            universityId: result.universityId,
+            status: result.status,
+            phone: result.phone,
+            licenseNumber: result.licenseNumber,
+            busPlateNumber: result.busPlateNumber,
+            busName: result.busName,
+            seatCapacity: result.seatCapacity,
+          },
+          permissions: ROLE_PERMISSIONS[result.role],
+          csrfToken,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+
     async login(req: Request, res: Response, next: NextFunction) {
       try {
         const input = loginSchema.parse(req.body);
         const user = await authService.login(input.email, input.password, clientIp(req));
         const { csrfToken } = authService.setAuthCookies(res, user);
+        const driver =
+          user.role === 'DRIVER' ? await driverAccountDetails(String(user._id)) : undefined;
 
         res.json({
           user: {
@@ -30,6 +81,7 @@ export function createAuthController(authService: AuthService, userService: User
             role: user.role,
             universityId: user.universityId ?? null,
             status: user.status,
+            ...driver,
           },
           permissions: ROLE_PERMISSIONS[user.role],
           csrfToken,
@@ -56,6 +108,8 @@ export function createAuthController(authService: AuthService, userService: User
         }
 
         const user = await authService.getCurrentUser(req.auth.userId);
+        const driver =
+          user.role === 'DRIVER' ? await driverAccountDetails(String(user._id)) : undefined;
         res.json({
           user: {
             id: String(user._id),
@@ -66,6 +120,7 @@ export function createAuthController(authService: AuthService, userService: User
             status: user.status,
             lastLoginAt: user.lastLoginAt ?? null,
             createdAt: user.createdAt,
+            ...driver,
           },
           permissions: ROLE_PERMISSIONS[user.role],
         });

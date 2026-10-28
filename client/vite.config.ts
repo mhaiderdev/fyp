@@ -16,7 +16,8 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
-    // Allow phone testing via ngrok / other tunnels
+    strictPort: true,
+    // Allow phone testing on same Wi-Fi via http://<PC-LAN-IP>:5173
     allowedHosts: true,
     proxy: {
       '/api': {
@@ -31,4 +32,3 @@ export default defineConfig({
     },
   },
 });
-

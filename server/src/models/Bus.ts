@@ -8,6 +8,7 @@ export type BusAttrs = {
   status: 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE';
   model?: string;
   notes?: string;
+  assignedDriverUserId?: mongoose.Types.ObjectId;
 };
 
 const busSchema = new Schema<BusAttrs>(
@@ -23,6 +24,7 @@ const busSchema = new Schema<BusAttrs>(
     },
     model: { type: String, trim: true, maxlength: 80 },
     notes: { type: String, trim: true, maxlength: 500 },
+    assignedDriverUserId: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true },
 );

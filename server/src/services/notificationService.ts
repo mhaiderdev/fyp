@@ -47,3 +47,15 @@ export async function notifyRoles(
   const users = await User.find({ role: { $in: roleFilter }, status: 'ACTIVE' }).select('_id');
   await Promise.all(users.map((user) => notifyUser({ ...payload, recipientUserId: user._id })));
 }
+
+/** Only students registered on this route — not every student, not other-route drivers. */
+export async function notifyRouteStudents(
+  routeId: Types.ObjectId | string,
+  payload: Omit<Parameters<typeof notifyUser>[0], 'recipientUserId'>,
+) {
+  const { StudentStaffProfile } = await import('../models/StudentStaffProfile.js');
+  const profiles = await StudentStaffProfile.find({ assignedRouteId: routeId }).select('userId');
+  await Promise.all(
+    profiles.map((p) => notifyUser({ ...payload, recipientUserId: p.userId, routeId })),
+  );
+}

@@ -53,3 +53,66 @@ textarea {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s ease-out both;
+}
+
+.form-card input,
+.form-card select,
+.form-card textarea {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.form-card input:focus,
+.form-card select:focus,
+.form-card textarea:focus {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px rgba(31, 78, 121, 0.15);
+}
+
+.role-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.role-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(21, 32, 51, 0.12);
+}
+
+button {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+
+  aside,
+  nav,
+  header,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  #fee-challan {
+    box-shadow: none !important;
+    border: 1px solid #000 !important;
+  }
+}

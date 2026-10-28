@@ -1,0 +1,132 @@
+﻿paragraphs 203
+tables 0
+=== ALL PARAS ===
+1|Normal|Project Title
+2|Normal|_______________________________
+4|Normal|Submitted by
+5|Normal|Student Name (Program-Roll#-Section)
+6|Normal|Student Name (Program-Roll#-Section)
+8|Normal|Session  2023-2026
+10|Normal|Supervised by
+11|Normal|Teacher Name
+17|Normal|Department of Computer Science 
+18|Normal|Lahore Garrison University
+19|Normal|Lahore
+21|Normal|Project Title
+23|Normal|A project submitted to the
+24|Normal|Department of Computer Science
+25|Normal|In
+26|Normal|Partial Fulfillment of the Requirements for the
+27|Normal|Bachelor’s / Master Degree in Computer Science
+28|Normal|By
+29|Normal|Student Names
+32|Normal|Internal Supervisor					
+33|Normal|Teacher Name						             _______________________ / Designation							 / Department of Computer Science
+35|Normal|External Examiner							_______________________  
+37|Normal|Chairperson	
+38|Normal|Dr. Erum Mehmood					                        _______________________	 / Assistant Professor					  	 / Department of Computer Science
+40|Normal|COPYRIGHTS
+41|Normal|This is to certify that the project titled “Project Title” is the genuine work carried out by Student Names, student of BSCS of Computer Science Department, Lahore Garrison University, Lahore during the academic year 2015-19, in partial fulfilment of
+46|Normal|Student Name ____________
+48|Normal|Student Name ___________
+50|Normal|DECLARATION 
+51|Normal|This is to declare that the project entitled “Project Title” is an original work done by undersigned, in partial fulfilment of the requirements for the degree “Bachelor of Science in Computer Science” at Computer Science Department, Lahore Garrison U
+52|Normal|All the analysis, design and system development have been accomplished by the undersigned. Moreover, this project has not been submitted to any other college or university.
+54|Normal|Group Members
+55|Normal|Student Name   ________________
+56|Normal|Student Name   ________________ 
+57|Normal|Student Name   ________________
+58|Normal|Student Name   ________________
+59|Normal|Supervisor
+61|Normal|Supervisor Name   ________________
+63|Normal|Date: ________________
+69|Normal|DEDICATION
+83|Normal|ACKNOWLEDGEMENTS 
+86|Normal|Table of Contents
+87|Normal|To be added automatically through heading styles
+90|Normal|List of Tables
+91|Normal|To be added automatically through table captions styles
+94|Normal|List of Figures 
+95|Normal|To be added automatically through figure captions
+98|Normal|List of Abbreviation
+99|Normal|This page will include all abbreviations used in the documentation and their full forms. The details are to be added by the student. (example given)
+100|Normal|IP: Internet Protocol
+101|Normal|ISO: International Systems Organization
+105|Normal|ABSTRACT
+106|Normal|Include a summary of the problem statement, challenges, proposed solution, approaches, scope, and comparison with existing systems/evaluation methods, conclusion, and future directions. Recommend length is 1 page maximum. Abstract must be self-explan
+108|Heading 1|Chapter 1
+109|Heading 2|INTRODUCTION
+110|Normal|Introduction is mostly written for non-specialists so that they can get an overview of the project without technical details. It should provide a brief overview of the project aims and structure of the solution. It should also specify what unmet need
+112|Heading 1|Chapter 2
+113|Heading 2|LITERATURE REVIEW
+114|Normal|Introduction is mostly written for non-specialists so that they can get an overview of the project without technical details. It should provide a brief overview of the project aims and structure of the solution. It should also specify what unmet need
+117|Heading 1|Chapter 3
+118|Heading 2|PROBLEM DEFINITION 
+119|Normal|Describe the problem definition according to the project.
+122|Heading 1|Chapter 4
+123|Heading 2|SOFTWARE REQUIREMENT SPECIFICATION 
+124|Normal|Describe the SRS of project.
+127|Heading 1|Chapter 5
+128|Heading 2|METHODOLOGY 
+129|Normal|The methods, approaches, tools, techniques, algorithms, or other aspects of the solution are sufficiently discussed with sufficient details and supporting figures.
+132|Heading 1|Chapter 6
+133|Heading 2|DETAILED DESIGN AND ARCHITECTURE 
+135|Heading 3|6.1 System Architecture
+136|Normal|This section should provide a high-level overview of how the functionality and responsibilities of the system were partitioned and then assigned to subsystems or components. Don't go into too much detail about the individual components themselves (th
+137|Normal|At the top-most level, describe the major responsibilities that the software must undertake and the various roles that the system (or portions of the system) must play. Describe how the system was broken down into its components/subsystems (identifyi
+138|Normal|If there are any diagrams, models, flowcharts, documented scenarios, or use-cases of the system behavior and/or structure, they may be included here (unless you feel they are complex enough to merit being placed in the Detailed System Design section)
+140|Heading 4|6.1.1 Architecture Design Approach
+141|Normal|Describe the architectural design approach.
+142|Heading 4|6.1.2 Architecture Design
+143|Normal|Provide and describe a figure that depicts the overall system architecture. Develop a modular program structure and explain the relationships between the modules to achieve the complete functionality of the system. This is a high-level overview of ho
+144|Heading 4|6.1.3 Subsystem Architecture
+145|Normal|Provide a decomposition of the subsystems in the architectural design. Supplement with text as needed. You may choose to give a functional description or an object-oriented description. For a functional description, put top level data flow diagram (D
+147|Heading 3|6.2 DETAILED SYSTEM DESING
+148|Normal|Most components described in the System Architecture section will require a more detailed discussion. Other lower-level components and subcomponents may need to be described as well. Each subsection of this section will refer to or contain a detailed
+150|Heading 4|6.2.1 Classification
+151|Normal|The kind of component, such as a subsystem, module, class, package, function, file, etc.
+152|Heading 4|6.2.2 Definition
+153|Normal|The specific purpose and semantic meaning of the component. This may need to refer back to the requirements specification.
+154|Heading 4|6.2.3 Responsibilities
+155|Normal|The primary responsibilities and/or behavior of this component. What does this component accomplish? What roles does it play? What kinds of services does it provide to its clients? For some components, this may need to refer back to the requirements 
+156|Heading 4|6.2.4 Constraints
+157|Normal|Any relevant assumptions, limitations, or constraints for this component. This should include constraints on timing, storage, or component state, and might include rules for interacting with this component (encompassing preconditions, post conditions
+158|Heading 4|6.2.5 Composition
+159|Normal|A description of the use and meaning of the subcomponents which are a part of this component.
+160|Heading 4|6.2.6 Uses/Interactions
+161|Normal|Description of component collaboration with other components. What other components is this entity used by? What other components does this entity use (this would include any side-effects this entity might have on other parts of the system)? This con
+162|Heading 4|6.2.7 Resources
+163|Normal|A description of all resources that are managed, affected, or needed by this entity. Resources are entities external to the design such as memory, processors, printers, databases, or a software library. This should include a discussion of any possibl
+164|Heading 4|6.2.8 Processing
+165|Normal|A description of precisely how this component goes about performing the duties necessary to fulfill its responsibilities. This should encompass a description of any algorithms used; changes of state; relevant time or space complexity; concurrency; me
+166|Heading 4|6.2.9 Interface/Exports
+167|Normal|The set of services (resources, data, types, constants, subroutines, and exceptions) that are provided by this component. The precise definition or declaration of each such element should be present, along with comments or annotations describing the 
+168|Normal|Much of the information that appears in this section is not necessarily expected to be kept separate from the source code. In fact, much of the information can be gleaned from the source itself (especially if it is adequately commented). This section
+169|Heading 4|6.2.10 Detailed Subsystem Design
+170|Normal|Provide a detailed description of this software component (or a reference to such a description). Complex diagrams showing the details of component structure, behavior, or information/control flow may be included in the subsection devoted to that com
+171|Normal|Draw following diagrams according to your project
+172|List Paragraph|Use case Diagram
+173|List Paragraph|ER Diagram
+174|List Paragraph|Architectural Diagram
+175|List Paragraph|Activity Diagram
+176|List Paragraph|Sequence Diagram
+177|List Paragraph|Component Diagram
+178|List Paragraph|State Machine Diagram
+179|List Paragraph|Class Diagram
+180|List Paragraph|Data Flow Diagram
+181|List Paragraph|Database Diagram 
+183|Heading 1|Chapter 7
+184|Heading 2|IMPLEMENTATION AND TESTING
+185|Normal|Explain the methods, tools and techniques used to develop the software. What kind of software and testing methodologies implemented? Explain core functionalities in narrative format. Controlled libraries, templates, code walkthroughs, explain how the
+188|Heading 1|Chapter 8
+189|Heading 2|RESULTS AND DISCUSSION
+190|Normal|A comprehensive evaluation of the solution is presented with supporting figures and graphics. System testing is performed through a strong testing strategy and the test cases cover all the use cases.
+193|Heading 1|Chapter 9
+194|Heading 2|CONCLUSION AND FUTURE WORK
+195|Normal|Include a summary of how the proposed solution is going to/has addressed the problem statement specified in the introduction section. Provide an overview of what kind of evaluations were undertaken to prove that the solution really solves the problem
+198|Heading 2|REFERENCES 
+199|Normal|A comprehensive list of references is cited using a standard format.
+200|Normal|[1] I. Thompson, “Women and feminism in technical communication,” Journal of Business and Technical Communication, vol. 13, no. 2, pp.154–178, 1999. (Journal Article)
+201|Normal|[2] M. S. MacNealy, Strategies for Empirical Research in Writing. Boston, MA: Allyn and Bacon, 1999. (Book)
+202|Normal|[3] K. St.Amant, “Virtual office communication protocols: A system for managing international virtual teams,” in Proceedings of IEEE International Professional Communication Conference, 2005, pp. 703–717. (Conference Paper)
+=== TABLES ===

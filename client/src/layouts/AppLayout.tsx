@@ -16,24 +16,22 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { to: '/', label: 'Overview', end: true, public: true },
-  { to: '/live', label: 'Live map', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'DRIVER', 'STUDENT_STAFF'] },
-  { to: '/trips', label: 'Trips', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
-  { to: '/buses', label: 'Buses', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
-  { to: '/routes', label: 'Routes', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
-  { to: '/drivers', label: 'Drivers', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
-  { to: '/analytics', label: 'Analytics', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
-  { to: '/incidents', label: 'Deviations', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
-  { to: '/fees', label: 'Fees', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
-  { to: '/users', label: 'Users', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER'] },
+  { to: '/live', label: 'Live map', roles: ['SYSTEM_ADMIN', 'DRIVER', 'STUDENT_STAFF'] },
+  { to: '/trips', label: 'Trips', roles: ['SYSTEM_ADMIN'] },
+  { to: '/buses', label: 'Buses', roles: ['SYSTEM_ADMIN'] },
+  { to: '/routes', label: 'Routes', roles: ['SYSTEM_ADMIN'] },
+  { to: '/drivers', label: 'Drivers', roles: ['SYSTEM_ADMIN'] },
+  { to: '/analytics', label: 'Analytics', roles: ['SYSTEM_ADMIN'] },
+  { to: '/fees', label: 'Fees', roles: ['SYSTEM_ADMIN'] },
+  { to: '/users', label: 'Users', roles: ['SYSTEM_ADMIN'] },
   { to: '/my-trips', label: 'My trips', roles: ['DRIVER'] },
-  { to: '/scan', label: 'Scan boarding', roles: ['DRIVER', 'TRANSPORT_MANAGER', 'SYSTEM_ADMIN'] },
   { to: '/my-fees', label: 'My fees', roles: ['STUDENT_STAFF'] },
-  { to: '/boarding', label: 'Boarding pass', roles: ['STUDENT_STAFF'] },
-  { to: '/notifications', label: 'Alerts', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'DRIVER', 'STUDENT_STAFF'] },
-  { to: '/chat', label: 'Assistant', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'STUDENT_STAFF'] },
+  { to: '/boarding', label: 'Boarding', roles: ['STUDENT_STAFF'] },
+  { to: '/notifications', label: 'Alerts', roles: ['SYSTEM_ADMIN', 'STUDENT_STAFF'] },
+  { to: '/chat', label: 'Assistant', roles: ['SYSTEM_ADMIN', 'STUDENT_STAFF'] },
   { to: '/settings', label: 'Settings', roles: ['SYSTEM_ADMIN'] },
-  { to: '/profile', label: 'Profile', roles: ['SYSTEM_ADMIN', 'TRANSPORT_MANAGER', 'DRIVER', 'STUDENT_STAFF'] },
-  { to: '/system-status', label: 'Status', public: true },
+  { to: '/profile', label: 'Profile', roles: ['SYSTEM_ADMIN', 'DRIVER', 'STUDENT_STAFF'] },
+  { to: '/system-status', label: 'Status', roles: ['SYSTEM_ADMIN'] },
 ];
 
 export function AppLayout() {
@@ -128,7 +126,7 @@ export function AppLayout() {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden px-4 py-8">
         <Outlet />
       </main>
     </div>

@@ -135,13 +135,16 @@ export async function verifyBoarding(
   }
 
   try {
+    const boardedAt = new Date();
     const record = await BoardingRecord.create({
       tripId: lockedTrip._id,
       passengerUserId,
       verifiedBy: actor.userId,
       status: 'ACCEPTED',
       tokenId: tokenDoc?._id,
-      boardedAt: new Date(),
+      boardedAt,
+      lastScanAt: boardedAt,
+      scanCount: 1,
     });
 
     if (tokenDoc) {

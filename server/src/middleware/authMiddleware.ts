@@ -55,7 +55,7 @@ export function createAuthMiddleware(env: EnvConfig) {
       if (!user) {
         throw new AppError('Session expired or invalid', 401, 'SESSION_INVALID');
       }
-      if (user.status !== 'ACTIVE') {
+      if (user.status === 'DISABLED') {
         throw new AppError('Account is disabled', 403, 'ACCOUNT_DISABLED');
       }
       if (user.role !== req.auth.role) {

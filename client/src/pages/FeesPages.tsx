@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
@@ -8,39 +8,506 @@ import { Spinner } from '../components/ui/Spinner';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { ApiError, apiRequest } from '../services/apiClient';
 import { transportApi } from '../services/transportApi';
+import { formatCnic } from '../utils/cnic';
+import { buildTripQrPayload } from '../utils/qrToken';
+
+function formatDateTime(value?: string | Date | null) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-PK', { timeZone: 'Asia/Karachi' });
+}
 
 export function MyFeesPage() {
   const [fees, setFees] = useState<any[]>([]);
   const [gateway, setGateway] = useState(false);
+  const [card, setCard] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [stopQuery, setStopQuery] = useState('');
+  const [stopResults, setStopResults] = useState<any[]>([]);
+  const [searchingStops, setSearchingStops] = useState(false);
+  const [form, setForm] = useState({
+    fullName: '',
+    guardianName: '',
+    guardianAddress: '',
+    studentAddress: '',
+    studentPhone: '',
+    guardianPhone: '',
+    rollNumber: '',
+    routeId: '',
+    selectedStopName: '',
+  });
+
+  async function load() {
+    try {
+      const [feeData, c] = await Promise.all([transportApi.myFees(), transportApi.boardingCard()]);
+      setFees(feeData.fees);
+      setGateway(feeData.paymentGatewayConfigured);
+      setCard(c);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to load fees');
+    }
+  }
 
   useEffect(() => {
-    void transportApi
-      .myFees()
-      .then((d) => {
-        setFees(d.fees);
-        setGateway(d.paymentGatewayConfigured);
-      })
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Failed'));
+    void load();
   }, []);
 
+  useEffect(() => {
+    const q = stopQuery.trim();
+    if (q.length < 2) {
+      setStopResults([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSearchingStops(true);
+      void transportApi
+        .searchStops(q)
+        .then((data) => setStopResults(data.results || []))
+        .catch(() => setStopResults([]))
+        .finally(() => setSearchingStops(false));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [stopQuery]);
+
+  async function apply(e: FormEvent) {
+    e.preventDefault();
+    if (!form.routeId || !form.selectedStopName) {
+      setError('Type your stop name, then select a matching route from the list.');
+      return;
+    }
+    try {
+      await transportApi.applyBoardingCard(form);
+      setMessage('Application submitted. Fee voucher + challan generated — print and pay at Accounts.');
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Application failed');
+    }
+  }
+
+  async function generateNextChallan() {
+    try {
+      setError(null);
+      const data = await transportApi.generateNextMonthChallan();
+      setCard(data);
+      setMessage(
+        'Next month challan generated from your saved details. Pay it, then open Boarding to generate the renewed pass.',
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not generate next month challan');
+    }
+  }
+
+  function printChallan() {
+    window.print();
+  }
+
+  const challan = card?.challan;
+  const validity = card?.validity;
+  const challanHistory: any[] = Array.isArray(card?.challanHistory) ? card.challanHistory : [];
+  const canGenerate = Boolean(card?.canGenerate);
+  const canGenerateNextChallan = Boolean(card?.canGenerateNextChallan);
+  const hasApplication = Boolean(card?.fee);
+  const pass = card?.pass;
+
   return (
-    <div className="space-y-6">
-      <h2 className="text-3xl">My fees</h2>
+    <div className="w-full min-w-0 space-y-6 animate-fade-up">
+      <div className="print:hidden flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-3xl">My fees</h2>
+          <p className="mt-1 text-sm text-[var(--color-muted)]">
+            Transport fee voucher, challan, paid history. Boarding pass + QR scan live under Boarding.
+          </p>
+        </div>
+        <Link to="/boarding">
+          <Button variant="secondary">Open boarding pass / scan</Button>
+        </Link>
+      </div>
+
       {!gateway ? (
-        <Notification tone="info" title="Manual fee management" message="Online payment gateway is not configured. Status changes are applied by authorized staff." />
+        <div className="print:hidden">
+          <Notification
+            tone="info"
+            title="Manual fee management"
+            message="Online payment gateway is not configured. Status changes are applied by authorized staff (Accounts)."
+          />
+        </div>
       ) : null}
-      {error ? <Notification tone="error" title="Error" message={error} /> : null}
-      <DataTable
-        rows={fees}
-        getRowId={(f) => f._id}
-        emptyMessage="No fee records for your account."
-        columns={[
-          { key: 'period', header: 'Period', render: (f) => f.period },
-          { key: 'amount', header: 'Amount', render: (f) => `${f.amount} ${f.currency}` },
-          { key: 'status', header: 'Status', render: (f) => <StatusBadge label={f.status} tone={f.status === 'PAID' || f.status === 'WAIVED' ? 'success' : 'warning'} /> },
-        ]}
-      />
+      {error ? (
+        <div className="print:hidden">
+          <Notification tone="error" title="Error" message={error} />
+        </div>
+      ) : null}
+      {message ? (
+        <div className="print:hidden">
+          <Notification tone="success" title="Updated" message={message} />
+        </div>
+      ) : null}
+      {canGenerate ? (
+        <div className="print:hidden">
+          <Notification
+            tone="info"
+            title="Challan Paid — generate boarding pass"
+            message="Open Boarding and tap Generate boarding pass to issue / renew your digital pass."
+          />
+        </div>
+      ) : null}
+
+      {!hasApplication ? (
+        <form
+          onSubmit={apply}
+          className="form-card grid w-full min-w-0 gap-3 rounded-xl border bg-white p-5 md:grid-cols-2 print:hidden"
+        >
+          <h3 className="col-span-full text-xl">Apply for transport / boarding fee</h3>
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Full Name"
+            required
+            value={form.fullName}
+            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Guardian's Name"
+            required
+            value={form.guardianName}
+            onChange={(e) => setForm({ ...form, guardianName: e.target.value })}
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Guardian's Address"
+            required
+            value={form.guardianAddress}
+            onChange={(e) => setForm({ ...form, guardianAddress: e.target.value })}
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Student's Address"
+            required
+            value={form.studentAddress}
+            onChange={(e) => setForm({ ...form, studentAddress: e.target.value })}
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Student Phone Number"
+            required
+            value={form.studentPhone}
+            onChange={(e) => setForm({ ...form, studentPhone: e.target.value })}
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Guardian Phone Number"
+            required
+            value={form.guardianPhone}
+            onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Roll Number"
+            required
+            value={form.rollNumber}
+            onChange={(e) => setForm({ ...form, rollNumber: e.target.value })}
+          />
+          <label className="col-span-full text-sm">
+            Your stop name
+            <input
+              className="mt-1 min-w-0 w-full rounded-md border px-3 py-2"
+              placeholder="Type stop e.g. UET, Kalma Chowk, Firdous Market"
+              required
+              value={stopQuery}
+              onChange={(e) => {
+                setStopQuery(e.target.value);
+                setForm((prev) => ({ ...prev, routeId: '', selectedStopName: '' }));
+              }}
+            />
+          </label>
+          <div className="col-span-full rounded-lg border bg-slate-50 p-3">
+            <p className="text-sm font-medium">
+              Matching routes {searchingStops ? '(searching…)' : `(${stopResults.length})`}
+            </p>
+            {!stopResults.length && stopQuery.trim().length >= 2 && !searchingStops ? (
+              <p className="mt-2 text-sm text-[var(--color-muted)]">No routes found for that stop.</p>
+            ) : null}
+            <div className="mt-2 space-y-2">
+              {stopResults.map((r) => (
+                <button
+                  key={r._id}
+                  type="button"
+                  className={`w-full rounded-md border px-3 py-2 text-left text-sm ${
+                    form.routeId === r._id ? 'border-[var(--color-primary)] bg-white' : 'bg-white'
+                  }`}
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      routeId: r._id,
+                      selectedStopName: r.matchedStops?.[0]?.name || stopQuery.trim(),
+                    }))
+                  }
+                >
+                  <span className="font-semibold">{r.code}</span> — {r.name}
+                  <span className="block text-[var(--color-muted)]">
+                    Stop match: {(r.matchedStops || []).map((s: any) => s.name).join(', ')}
+                  </span>
+                  <span className="block text-[var(--color-muted)]">
+                    Seats left: {r.available} · Fare Rs {r.fare}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <Button type="submit" className="col-span-full">
+            Submit application
+          </Button>
+        </form>
+      ) : null}
+
+      {validity?.note ? (
+        <div className="print:hidden">
+          <Notification
+            tone={validity.expired ? 'error' : 'info'}
+            title={validity.expired ? 'Pass expired' : '1-month pass validity'}
+            message={validity.note}
+          />
+        </div>
+      ) : null}
+
+      {card?.fee ? (
+        <div className="w-full min-w-0 rounded-xl border bg-white p-5 print:hidden">
+          <h3 className="text-xl">Fee voucher</h3>
+          <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+            <div>
+              <dt className="text-[var(--color-muted)]">Voucher code</dt>
+              <dd className="font-semibold">{card.fee.voucherCode || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--color-muted)]">Challan no.</dt>
+              <dd className="font-semibold">{card.fee.challanNo || challan?.challanNo || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--color-muted)]">Amount to pay</dt>
+              <dd className="font-semibold text-emerald-800">
+                Rs {Number(card.fee.amount || 0).toLocaleString('en-PK')} {card.fee.currency || 'PKR'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[var(--color-muted)]">Status</dt>
+              <dd>
+                <StatusBadge label={card.status} tone={canGenerate || pass ? 'success' : 'warning'} />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[var(--color-muted)]">Issued date & time</dt>
+              <dd>{formatDateTime(card.fee.issuedAt || card.fee.createdAt || challan?.issuedAt)}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--color-muted)]">Due date</dt>
+              <dd>{formatDateTime(card.fee.dueDate || challan?.dueDate)}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--color-muted)]">Paid at</dt>
+              <dd>{formatDateTime(card.fee.paidAt || validity?.paidAt)}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--color-muted)]">Pass valid until</dt>
+              <dd>{formatDateTime(card.fee.validUntil || validity?.validUntil)}</dd>
+            </div>
+          </dl>
+          <p className="mt-2 break-words text-sm text-[var(--color-muted)]">{card.fee.notes}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={printChallan}>
+              Print / save challan
+            </Button>
+            {canGenerateNextChallan ? (
+              <Button variant="secondary" onClick={() => void generateNextChallan()}>
+                Generate next month challan
+              </Button>
+            ) : null}
+            {canGenerate ? (
+              <Link to="/boarding">
+                <Button>Generate boarding pass</Button>
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {challan ? (
+        <article id="fee-challan" className="w-full min-w-0 rounded-xl border-2 border-slate-800 bg-white p-5 print:border-0">
+          <header className="border-b border-slate-800 pb-3 text-center">
+            <p className="text-xs uppercase tracking-wide text-slate-600">{challan.university}</p>
+            <h3 className="text-2xl font-bold">{challan.title}</h3>
+            <p className="mt-1 text-sm text-slate-600">Accounts Office · Transport Fee</p>
+          </header>
+          <div className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+            <div>
+              <p className="text-slate-500">Challan No.</p>
+              <p className="font-semibold">{challan.challanNo}</p>
+            </div>
+            <div>
+              <p className="text-slate-500">Issued date</p>
+              <p className="font-semibold">{challan.issuedDate}</p>
+            </div>
+            <div>
+              <p className="text-slate-500">Issued time</p>
+              <p className="font-semibold">{challan.issuedTime}</p>
+            </div>
+            <div>
+              <p className="text-slate-500">Due date</p>
+              <p className="font-semibold">{challan.dueDateLabel}</p>
+            </div>
+            <div>
+              <p className="text-slate-500">Voucher</p>
+              <p className="font-semibold">{challan.voucherCode}</p>
+            </div>
+            <div>
+              <p className="text-slate-500">Status</p>
+              <p className="font-semibold">{challan.status}</p>
+            </div>
+          </div>
+          <section className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="rounded-lg border p-3">
+              <h4 className="font-semibold">Student details</h4>
+              <dl className="mt-2 space-y-1 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Full name</dt>
+                  <dd>{challan.student.fullName}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Roll / ID</dt>
+                  <dd>{challan.student.rollNumber}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">CNIC / ID card</dt>
+                  <dd>{challan.student.cnic}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Phone</dt>
+                  <dd>{challan.student.phone}</dd>
+                </div>
+              </dl>
+            </div>
+            <div className="rounded-lg border p-3">
+              <h4 className="font-semibold">Guardian details</h4>
+              <dl className="mt-2 space-y-1 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Name</dt>
+                  <dd>{challan.guardian.name}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Phone / WhatsApp</dt>
+                  <dd>{challan.guardian.phone}</dd>
+                </div>
+              </dl>
+              <h4 className="mt-4 font-semibold">Route</h4>
+              <dl className="mt-2 space-y-1 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Route</dt>
+                  <dd>
+                    {challan.route.code} · {challan.route.name}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Stop</dt>
+                  <dd>{challan.route.stop}</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+          <section className="mt-5 rounded-lg border-2 border-dashed border-emerald-700 bg-emerald-50 p-4">
+            <p className="text-sm text-emerald-900">Amount to deposit (payment)</p>
+            <p className="text-3xl font-bold text-emerald-900">
+              Rs {Number(challan.amount || 0).toLocaleString('en-PK')} {challan.currency}
+            </p>
+            <p className="mt-1 text-sm text-emerald-800">{challan.amountInWords}</p>
+          </section>
+          <p className="mt-4 text-xs text-slate-600">{challan.paymentInstructions}</p>
+          <div className="mt-4 print:hidden">
+            <Button variant="secondary" onClick={printChallan}>
+              Print challan
+            </Button>
+          </div>
+        </article>
+      ) : null}
+
+      {challanHistory.length > 0 ? (
+        <div className="w-full min-w-0 rounded-xl border bg-white p-5 print:hidden">
+          <h3 className="text-xl">Previous challans & paid history</h3>
+          <p className="mt-1 text-sm text-[var(--color-muted)]">
+            Issued, submitted/paid, and pass expire for each month.
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b bg-slate-50 text-[var(--color-muted)]">
+                  <th className="px-3 py-2 font-medium">Challan</th>
+                  <th className="px-3 py-2 font-medium">Period</th>
+                  <th className="px-3 py-2 font-medium">Issued</th>
+                  <th className="px-3 py-2 font-medium">Submitted / Paid</th>
+                  <th className="px-3 py-2 font-medium">Pass expire</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {challanHistory.map((row) => (
+                  <tr key={row.id} className={`border-b ${row.isCurrent ? 'bg-emerald-50/60' : ''}`}>
+                    <td className="px-3 py-2">
+                      <span className="font-medium">{row.challanNo}</span>
+                      {row.isCurrent ? <span className="ml-2 text-xs text-emerald-700">(current)</span> : null}
+                      <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
+                        Rs {Number(row.amount || 0).toLocaleString('en-PK')}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-xs">{row.period}</td>
+                    <td className="px-3 py-2">{formatDateTime(row.issuedAt)}</td>
+                    <td className="px-3 py-2">{formatDateTime(row.submittedAt || row.paidAt)}</td>
+                    <td className="px-3 py-2 font-medium text-rose-700">{formatDateTime(row.passExpireAt)}</td>
+                    <td className="px-3 py-2">
+                      <StatusBadge
+                        label={row.status}
+                        tone={
+                          row.status === 'PAID' || row.status === 'WAIVED'
+                            ? 'success'
+                            : row.status === 'OVERDUE'
+                              ? 'danger'
+                              : 'warning'
+                        }
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="print:hidden rounded-xl border bg-white p-5">
+        <h3 className="text-xl">All fee records</h3>
+        <div className="mt-3">
+          <DataTable
+            rows={fees}
+            getRowId={(f) => f._id}
+            emptyMessage="No fee records for your account."
+            columns={[
+              { key: 'period', header: 'Period', render: (f) => f.period },
+              { key: 'amount', header: 'Amount', render: (f) => `${f.amount} ${f.currency}` },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (f) => (
+                  <StatusBadge
+                    label={f.status}
+                    tone={f.status === 'PAID' || f.status === 'WAIVED' ? 'success' : 'warning'}
+                  />
+                ),
+              },
+            ]}
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -117,59 +584,7 @@ export function FeesManagePage() {
   );
 }
 
-export function BoardingPage() {
-  const [trips, setTrips] = useState<any[]>([]);
-  const [tripId, setTripId] = useState('');
-  const [token, setToken] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    void transportApi.trips().then((d) => {
-      const boardable = d.trips.filter((t: any) => t.state === 'SCHEDULED' || t.state === 'IN_PROGRESS');
-      setTrips(boardable);
-      if (boardable[0]) setTripId(boardable[0]._id);
-    });
-  }, []);
-
-  async function issue() {
-    setLoading(true);
-    try {
-      const res = await transportApi.boardingToken(tripId);
-      setToken(res.token);
-      setError(null);
-    } catch (err) {
-      setToken(null);
-      setError(err instanceof ApiError ? err.message : 'Failed to generate boarding token');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <div className="space-y-6">
-      <h2 className="text-3xl">Boarding pass</h2>
-      <p className="text-[var(--color-muted)]">Generates a short-lived token. Fee amounts are never embedded in the QR payload. Show the QR or paste the token for the driver to verify.</p>
-      {error ? <Notification tone="error" title="Error" message={error} /> : null}
-      <div className="flex flex-wrap gap-3">
-        <select className="rounded-md border px-3 py-2" value={tripId} onChange={(e) => setTripId(e.target.value)}>
-          <option value="">Select trip</option>
-          {trips.map((t) => <option key={t._id} value={t._id}>{t.code} ({t.state})</option>)}
-        </select>
-        <Button disabled={!tripId || loading} onClick={() => void issue()}>
-          {loading ? 'Generating…' : 'Generate token'}
-        </Button>
-      </div>
-      {token ? (
-        <div className="rounded-xl border bg-white p-5 inline-flex flex-col items-center gap-3">
-          <QRCodeSVG value={token.token} size={180} />
-          <code className="text-xs break-all max-w-sm select-all">{token.token}</code>
-          <p className="text-sm text-[var(--color-muted)]">Expires {new Date(token.expiresAt).toLocaleString()}</p>
-        </div>
-      ) : null}
-    </div>
-  );
-}
+export { BoardingPage, BoardingGoPage } from './BoardingPage';
 
 export function DriverScanPage() {
   const [trips, setTrips] = useState<any[]>([]);
@@ -371,9 +786,27 @@ export function IncidentsPage() {
 export function SettingsPage() {
   const [settings, setSettings] = useState<any>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [wa, setWa] = useState<{
+    status?: string;
+    ready?: boolean;
+    qrDataUrl?: string | null;
+    detail?: string;
+    webEnabled?: boolean;
+  } | null>(null);
+
+  async function loadWhatsApp() {
+    try {
+      setWa(await transportApi.whatsappStatus());
+    } catch {
+      setWa(null);
+    }
+  }
 
   useEffect(() => {
     void transportApi.settings().then((d) => setSettings(d.settings));
+    void loadWhatsApp();
+    const t = window.setInterval(() => void loadWhatsApp(), 4000);
+    return () => window.clearInterval(t);
   }, []);
 
   if (!settings) return <Spinner />;
@@ -382,12 +815,89 @@ export function SettingsPage() {
     <div className="space-y-6">
       <h2 className="text-3xl">System settings</h2>
       {message ? <Notification tone="success" title="Saved" message={message} /> : null}
+
+      <div className="rounded-xl border bg-white p-5">
+        <h3 className="text-xl">WhatsApp auto-alerts (guardians)</h3>
+        <p className="mt-1 text-sm text-[var(--color-muted)]">
+          Auto-send is <strong>ON by default</strong>. Every student QR scan sends locations to the guardian.
+          Only turn OFF here if you want to stop alerts.
+        </p>
+        <label className="mt-3 flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={settings.guardianWhatsAppAutoSend !== false}
+            onChange={(e) =>
+              setSettings({ ...settings, guardianWhatsAppAutoSend: e.target.checked })
+            }
+          />
+          Auto-send guardian WhatsApp on every QR scan (default ON)
+        </label>
+        <div className="mt-2">
+          <Button
+            onClick={() =>
+              void transportApi.updateSettings(settings).then((d: { settings: any }) => {
+                setSettings(d.settings);
+                setMessage(
+                  d.settings.guardianWhatsAppAutoSend !== false
+                    ? 'Auto-send ON — guardian alerts will go on every scan.'
+                    : 'Auto-send OFF — guardian WhatsApp alerts paused.',
+                );
+                void loadWhatsApp();
+              })
+            }
+          >
+            Save auto-send setting
+          </Button>
+        </div>
+        {wa ? (
+          <div className="mt-4 space-y-3 border-t pt-4">
+            <StatusBadge
+              label={
+                settings.guardianWhatsAppAutoSend === false
+                  ? 'Auto-send OFF (manual)'
+                  : wa.ready
+                    ? 'Linked · auto-send ON'
+                    : wa.status === 'qr'
+                      ? 'Scan QR once to link phone'
+                      : wa.status || 'connecting…'
+              }
+              tone={
+                settings.guardianWhatsAppAutoSend === false
+                  ? 'warning'
+                  : wa.ready
+                    ? 'success'
+                    : wa.status === 'qr'
+                      ? 'warning'
+                      : 'neutral'
+              }
+            />
+            <p className="text-sm text-[var(--color-muted)]">{wa.detail}</p>
+            {wa.qrDataUrl && settings.guardianWhatsAppAutoSend !== false ? (
+              <div className="inline-flex flex-col items-center gap-2 rounded-lg border p-3">
+                <img src={wa.qrDataUrl} alt="WhatsApp link QR" className="h-64 w-64" />
+                <p className="max-w-xs text-center text-xs text-[var(--color-muted)]">
+                  One-time: WhatsApp → Linked devices → Link a device → scan this QR
+                </p>
+              </div>
+            ) : null}
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void transportApi.whatsappReconnect().then(() => loadWhatsApp()).catch(() => undefined)
+              }
+            >
+              Refresh / reconnect WhatsApp
+            </Button>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--color-muted)]">Could not load WhatsApp status.</p>
+        )}
+      </div>
+
       <div className="grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
         {(
           [
             ['staleLocationSeconds', 'Stale GPS seconds'],
-            ['deviationThresholdMeters', 'Deviation threshold (m)'],
-            ['deviationConsecutiveUpdates', 'Consecutive off-route updates'],
             ['onTimeToleranceMinutes', 'On-time tolerance (min)'],
             ['boardingTokenTtlMinutes', 'Boarding token TTL (min)'],
             ['locationMinIntervalSeconds', 'Min location interval (s)'],
@@ -421,16 +931,19 @@ export function SettingsPage() {
 export function DriversPage() {
   const [drivers, setDrivers] = useState<any[]>([]);
   const [driverUsers, setDriverUsers] = useState<any[]>([]);
+  const [routes, setRoutes] = useState<any[]>([]);
   const [form, setForm] = useState({ userId: '', licenseNumber: '', phone: '' });
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
-    const [d, users] = await Promise.all([
+    const [d, users, r] = await Promise.all([
       transportApi.drivers(),
       apiRequest<{ users: any[] }>('/auth/users'),
+      transportApi.routes(),
     ]);
     setDrivers(d.drivers);
     setDriverUsers(users.users.filter((u) => u.role === 'DRIVER'));
+    setRoutes(r.routes.filter((x: any) => x.active));
   }
 
   useEffect(() => {
@@ -487,7 +1000,30 @@ export function DriversPage() {
           { key: 'name', header: 'Name', render: (d) => d.userId?.name || '—' },
           { key: 'email', header: 'Email', render: (d) => d.userId?.email || '—' },
           { key: 'license', header: 'License', render: (d) => d.licenseNumber },
-          { key: 'status', header: 'Account', render: (d) => <StatusBadge label={d.userId?.status || '—'} tone="info" /> },
+          { key: 'plate', header: 'Bus plate', render: (d) => d.busRegistrationNumber || d.busId?.registrationNumber || '—' },
+          { key: 'cnic', header: 'CNIC', render: (d) => formatCnic(d.cnic || d.userId?.cnic || '') || '—' },
+          { key: 'phone', header: 'Phone', render: (d) => d.phone || '—' },
+          { key: 'route', header: 'Route', render: (d) => d.assignedRouteId?.code || 'Unassigned' },
+          { key: 'status', header: 'Account', render: (d) => <StatusBadge label={d.userId?.status || '—'} tone={d.userId?.status === 'ACTIVE' ? 'success' : 'warning'} /> },
+          {
+            key: 'assign',
+            header: 'Assign route',
+            render: (d) => (
+              <select
+                className="rounded-md border px-2 py-1 text-sm"
+                defaultValue=""
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  void transportApi.assignDriverRoute(d._id, e.target.value).then(load).catch((err) => setError(err.message));
+                }}
+              >
+                <option value="">Select route</option>
+                {routes.map((r: any) => (
+                  <option key={r._id} value={r._id}>{r.code} — {r.name}</option>
+                ))}
+              </select>
+            ),
+          },
         ]}
       />
     </div>
@@ -527,8 +1063,14 @@ export function TripDetailPage() {
       <h2 className="text-3xl">Trip {trip.code}</h2>
       <StatusBadge label={trip.state} tone="info" />
       <p className="text-[var(--color-muted)]">
-        Scheduled {new Date(trip.scheduledDepartureAt).toLocaleString()} → {new Date(trip.scheduledArrivalAt).toLocaleString()}
+        Pick {new Date(trip.scheduledDepartureAt).toLocaleString()} · Drop-off {new Date(trip.dropoffDepartureAt || trip.scheduledArrivalAt).toLocaleString()}
       </p>
+      {trip.boardingQrToken ? (
+        <div className="inline-flex flex-col items-center gap-2 rounded-xl border bg-white p-4">
+          <QRCodeSVG value={buildTripQrPayload(trip.boardingQrToken)} size={180} level="M" includeMargin />
+          <code className="max-w-xs break-all text-xs">{buildTripQrPayload(trip.boardingQrToken)}</code>
+        </div>
+      ) : null}
       {eta ? (
         <Notification
           tone={eta.source === 'fallback' ? 'info' : 'success'}

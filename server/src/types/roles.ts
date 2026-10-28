@@ -22,6 +22,7 @@ export const PERMISSIONS = [
   'trips:own_view',
   'trips:own_control',
   'location:own_submit',
+  'location:student_submit',
   'passengers:verify_own_trip',
   'profile:own_view',
   'fees:own_view',
@@ -63,6 +64,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'fees:own_view',
     'tracking:view_authorized',
     'boarding:own_history',
+    'location:student_submit',
   ],
 };
 

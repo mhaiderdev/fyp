@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Notification } from '../components/ui/Notification';
 import { Spinner } from '../components/ui/Spinner';
@@ -10,9 +10,10 @@ export function LoginPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from || '/';
+  const locState = location.state as { from?: string; registered?: string; loginHint?: string } | null;
+  const from = locState?.from || '/';
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(locState?.loginHint || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -49,23 +50,25 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
+      <div className="w-full max-w-md animate-fade-up rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
           Lahore Garrison University
         </p>
         <h1 className="mt-2 text-3xl text-[var(--color-primary)]">Sign in</h1>
-        <p className="mt-2 text-sm text-[var(--color-muted)]">
-          Use your provisioned LGU Smart AI Bus account. Public self-registration for admin or
-          manager roles is not available.
-        </p>
+        {locState?.registered === 'student' ? (
+          <div className="mt-3">
+            <Notification tone="success" title="Account created" message="Sign in with your email and password." />
+          </div>
+        ) : null}
 
-        <form className="mt-6 space-y-4" onSubmit={onSubmit}>
+        <form className="form-card mt-6 space-y-4" onSubmit={onSubmit}>
           <label className="block text-sm">
             <span className="mb-1 block font-medium">Email</span>
             <input
               type="email"
               autoComplete="username"
               required
+              placeholder="name@lgu.edu.pk"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-md border border-[var(--color-border)] px-3 py-2"
@@ -89,6 +92,9 @@ export function LoginPage() {
           <Button type="submit" className="w-full" disabled={submitting}>
             {submitting ? 'Signing in…' : 'Sign in'}
           </Button>
+          <p className="text-center text-sm text-[var(--color-muted)]">
+            New here? <Link className="text-[var(--color-primary)] underline" to="/register">Create an account</Link>
+          </p>
         </form>
       </div>
     </div>

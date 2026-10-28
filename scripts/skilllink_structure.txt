@@ -1,0 +1,383 @@
+﻿python : Ignoring wrong pointing object 6 0 (offset 0)
+At line:1 char:1
++ python scripts\peek_skilllink_structure.py 2>&1 | Out-File -FilePath  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Ignoring wrong ... 6 0 (offset 0):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Ignoring wrong pointing object 8 0 (offset 0)
+Ignoring wrong pointing object 10 0 (offset 0)
+Ignoring wrong pointing object 12 0 (offset 0)
+Ignoring wrong pointing object 14 0 (offset 0)
+Ignoring wrong pointing object 16 0 (offset 0)
+Ignoring wrong pointing object 18 0 (offset 0)
+Ignoring wrong pointing object 20 0 (offset 0)
+Ignoring wrong pointing object 22 0 (offset 0)
+Ignoring wrong pointing object 29 0 (offset 0)
+Ignoring wrong pointing object 31 0 (offset 0)
+Ignoring wrong pointing object 36 0 (offset 0)
+Ignoring wrong pointing object 41 0 (offset 0)
+Ignoring wrong pointing object 46 0 (offset 0)
+Ignoring wrong pointing object 54 0 (offset 0)
+Ignoring wrong pointing object 56 0 (offset 0)
+Ignoring wrong pointing object 96 0 (offset 0)
+Ignoring wrong pointing object 98 0 (offset 0)
+Ignoring wrong pointing object 100 0 (offset 0)
+Ignoring wrong pointing object 108 0 (offset 0)
+Ignoring wrong pointing object 120 0 (offset 0)
+Ignoring wrong pointing object 151 0 (offset 0)
+Ignoring wrong pointing object 171 0 (offset 0)
+Ignoring wrong pointing object 340 0 (offset 0)
+Ignoring wrong pointing object 352 0 (offset 0)
+Ignoring wrong pointing object 354 0 (offset 0)
+pages 101
+
+===== PAGE 1 =====
+ 1 
+ 
+Skill Link: an AI & IoT powered platform 
+connecting workers with homeowners for 
+smarter home maintenance. 
+_______________________________  
+Submitted by 
+Abdullah Maqsood (BSCS-Fa22-337#H) 
+Abdullah Latif (BSCS-Fa22-324#H) 
+ 
+ 
+Session 2022-2026 
+ 
+ 
+Supervised by 
+Ms. Zainab Zafar 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Department of Computer Science 
+Lahore Garrison University 
+Lahore 
+  
+
+
+===== PAGE 2 =====
+ 2 
+Skill Link: an AI & IoT powered platform 
+connecting workers with homeowners for 
+smarter home maintenance. 
+ 
+ 
+A project submitted to the 
+Department of Computer Science 
+In 
+Partial Fulfillment of the Requirements for the 
+Bachelor’s Degree in Computer Science 
+By 
+Abdullah Maqsood (BSCS-Fa22-337#H) 
+Abdullah Latif (BSCS-Fa22-324#H) 
+ 
+ 
+Internal Supervisor      
+Ms. Zainab Zafar              _______________________ 
+Lecturer        
+Department of Computer Science 
+ 
+External Examiner                         _______________________   
+ 
+Chairperson  
+Dr. Muhammad Kashif Sid             _______________________ 
+Assistant Professor         
+Department of Computer Science 
+ 
+  
+
+===== PAGE 3 =====
+ 3 
+COPYRIGHTS 
+This is to certify that the project titled “Skill Link” is the genuine work carried out by Abdullah 
+Maqsood and Abdullah Latif, students of BSCS of Computer Science Department, Lahore 
+Garrison University, Lahore during the academic year 2022-26, in partial fulfilment of the 
+requirements for the award of the degree of Bachelor of Computer Science and that the project 
+has not formed the basis for the award previously of any other degree, diploma, fellowship or 
+any other similar title. 
+ 
+ 
+ 
+Student Name ____________________________ 
+ 
+Student Name ____________________________ 
+  
+
+===== PAGE 4 =====
+ 4 
+DECLARATION 
+This is to declare that the project entitled “Skill Link” is an original work done by undersigned, 
+in partial fulfilment of the requirements for the degree “Bachelor of Science in Computer 
+Science” at Computer Science Department, Lahore Garrison University, Lahore.  
+All the analysis, design and system development have been accomplished by the undersigned. 
+Moreover, this project has not been submitted to any other college or university. 
+ 
+Group Members 
+Abdullah Maqsood   _________________________ 
+Abdullah Latif   __________________________  
+Supervisor 
+Ms. Zainab Zafar   __________________________ 
+ 
+Date: ___________________ 
+ 
+ 
+
+===== PAGE 5 =====
+ 5 
+DEDICATION 
+This project is dedicated to our parents, 
+whose unwavering support and sacrifices made our education possible; 
+to our teachers at Lahore Garrison University, 
+who guided us through four years of learning; 
+and to the skilled workers and small businesses of Pakistan 
+whose livelihoods this platform aspires to serve. 
+  
+
+===== PAGE 6 =====
+ 6 
+ACKNOWLEDGEMENTS 
+I start by saying in the name of Allah, the most Gracious, the most Merciful, whose guidance and 
+blessings enabled the achievement of this Final Year Project.  We would like to thank our 
+supervisor, Ms. Zainab Zafar, whose skills, patient support and continuous encouragement have 
+brought this work, initially only an idea, to the level of a working multi-platform system. Their 
+technical response to our design cycle and their unrelenting faith in the size of this project was 
+priceless. We would like to thank the Chairperson, Dr. Muhammad Kashif Siddhu and the rest of 
+the faculty of the Department of Computer Science at Lahore Garrison University, whose 
+coursework in the last four years gave the background on which this project was built - data 
+structures and software engineering, networks, mobile computing  and artificial intelligence. 
+Lastly, we owe our families and friends, who emotional support and patience in late -night 
+debugging and their ability to become early testers of our mobile and web clients. We owe any 
+merit in this work to the above-named people; and we must entirely attribute any deficiency to 
+ourselves.  
+
+===== PAGE 7 =====
+ 7 
+Table of Contents 
+Table of Contents 
+COPYRIGHTS ............................................................................................................................................................. 3 
+DECLARATION .......................................................................................................................................................... 4 
+DEDICATION .............................................................................................................................................................. 5 
+ACKNOWLEDGEMENTS ......................................................................................................................................... 6 
+Table of Contents .......................................................................................................................................................... 7 
+List of Figures ............................................................................................................................................................. 10 
+List of Tables ............................................................................................................................................................... 11 
+List of Abbreviations .................................................................................................................................................. 12 
+Abstract ....................................................................................................................................................................... 14 
+INTRODUCTION ...................................................................................................................................................... 15 
+1.1 Background and Motivation .............................................................................................................................. 15 
+1.2 The SkillLink Vision ........................................................................................................................................... 16 
+1.3 Target Users ...................................................................................................................................................... 17 
+1.4 Scope of the Work .............................................................................................................................................. 18 
+1.4.1 Mobile Application (Flutter) ........................
+
+===== PAGE 8 =====
+ 8 
+4.1.3 Labour (SkillLink) Module ........................................................................................................................ 30 
+4.1.4 IoT Monitoring and AI Assistant ............................................................................................................... 31 
+4.1.5 Communication, Profile and Administration ............................................................................................. 31 
+4.2 Non-Functional Requirements ........................................................................................................................... 32 
+4.3 Hardware and Software Requirements .............................................................................................................. 33 
+4.4 Use-Case Descriptions ...................................................................................................................................... 34 
+4.4.1 Use Case UC-01  User Signup with OTP .................................................................................................. 34 
+4.4.2 Use Case UC-07  Create Direct Booking .................................................................................................. 34 
+4.4.3 Use Case UC-12  IoT Anomaly to Book Technician ................................................................................ 35 
+METHODOLOGY ..................................................................................................................................................... 36 
+5.1 Development Process ......................................................................................................................................... 36 
+5.2 Tools and Technologies ..................................................................................................................................... 37 
+5.3 Architectural Approach ..................................................................................................................................... 38 
+5.4 Methodology Diagram ....................................................................................................................................... 38 
+5.5 Gantt Chart ........................................................................................................................................................ 40 
+DETAILED DESIGN AND ARCHITECTURE .................................................................................................
+
+===== PAGE 9 =====
+ 9 
+7.3.3 Coding Conventions ................................................................................................................................... 89 
+7.3.4 Core Functionality Walkthrough ............................................................................................................... 89 
+7.3.5 Implementation Challenges ....................................................................................................................... 90 
+7.4 Testing Strategy ................................................................................................................................................. 91 
+7.4.1 Test Levels and Responsibilities ................................................................................................................ 91 
+7.4.2 Tooling ....................................................................................................................................................... 91 
+7.4.3 Representative Test Case  TC-01 Signup OTP Verification ..................................................................... 92 
+8.1 Functional Test Results ...................................................................................................................................... 93 
+8.2 Performance Observations ................................................................................................................................ 94 
+8.3 Security Analysis ................................................................................................................................................ 95 
+8.4 Scalability and Limitations ................................................................................................................................ 96 
+CONCLUSION AND FUTURE WORK .................................................................................................................. 96 
+9.1 Conclusion ......................................................................................................................................................... 97 
+9.2 Future Work ....................................................................................................................................................... 97 
+9.2.1 Payment Escrow and Platform-Fee Reconciliation ................................................................................... 98 
+9.2.2 Wiring the NotificationModule and Unifying In-App Notifications ..........................
+
+===== PAGE 10 =====
+ 10 
+List of Figures 
+Figure Title Page 
+Figure 5.1 Methodology Diagram  Iterative Agile Process 38 
+Figure 5.2 Gantt Chart  28-Week Project Schedule 39 
+Figure 6.1 System Architecture Diagram (Unified View) 43 
+Figure 6.2 Use-Case Diagram  SkillLink Unified Platform 48 
+Figure 6.3 ER Diagram  Domain Entities and Relationships 51 
+Figure 6.4a Activity Diagram  Signup and OTP Verification Flow 54 
+Figure 6.4b Activity Diagram  Direct Booking, Negotiation and Completion 56 
+Figure 6.4c Activity Diagram  IoT Anomaly to Book Technician 58 
+Figure 6.5a Sequence Diagram  Login and Silent Token Refresh 59 
+Figure 6.5b Sequence Diagram  Create Service Request 61 
+Figure 6.5c Sequence Diagram  Realtime Chat via Socket.IO 62 
+Figure 6.5d Sequence Diagram  AI Assistant Worker Recommendation 63 
+Figure 6.6a Data Flow Diagram  Level 0 (Context) 64 
+Figure 6.6b Data Flow Diagram  Level 1 (Decomposed Processes) 65 
+Figure 6.7 Class Diagram  Unified Domain and Service Classes 66 
+Figure 6.8 Component Diagram  Three-Tier Component Topology 68 
+Figure 6.9a State Machine  ServiceRequest Lifecycle 70 
+Figure 6.9b State Machine  OpenJobPost Lifecycle 71 
+Figure 6.10 Database Diagram  Firestore Collections and Relational Sub-Model 72 
+Figure 6.11 Entity Diagram  Conceptual Domain Model 74 
+  
+
+===== PAGE 11 =====
+ 11 
+List of Tables 
+ 
+Table Title Page 
+Table 2.1 Comparative Analysis of Existing Platforms 14 
+Table 3.1 Mapping of Sub-Problems to Solution Components 18 
+Table 4.1 Functional Requirements  Authentication & Onboarding 21 
+Table 4.2 Functional Requirements  Digital (SkillChain) Module 22 
+Table 4.3 Functional Requirements  Labour (SkillLink) Module 23 
+Table 4.4 Functional Requirements  IoT Monitoring and AI Assistant 25 
+Table 4.5 Non-Functional Requirements 26 
+Table 4.6 Hardware and Software Requirements 28 
+Table 4.7 Use Case UC-01  User Signup with OTP 29 
+Table 4.8 Use Case UC-07  Create Direct Booking 31 
+Table 4.9 Use Case UC-12  IoT Anomaly to Book Technician 33 
+Table 5.1 Six Sprints Mapped to Feature Deliverables 34 
+Table 5.2 Tools and Technologies Used 36 
+Table 7.1 Flutter App  Module Summary 77 
+Table 7.2 NestJS Backend  Module Summary 81 
+Table 7.3 Next.js Web  Module Summary 84 
+Table 7.4 Test Case TC-01  Signup OTP Verification 86 
+Table 8.1 Functional Test Results Summary 89 
+Table 8.2 Performance Observations 92 
+  
+
+===== PAGE 12 =====
+ 12 
+List of Abbreviations 
+ 
+Abbreviation Full Form 
+AI Artificial Intelligence 
+API Application Programming Interface 
+APK Android Package Kit 
+CNIC Computerized National Identity Card 
+CORS Cross-Origin Resource Sharing 
+CRUD Create, Read, Update, Delete 
+DFD Data Flow Diagram 
+DTO Data Transfer Object 
+E2E End-to-End 
+ER Entity-Relationship 
+ETA Estimated Time of Arrival 
+FCM Firebase Cloud Messaging 
+FK Foreign Key 
+FSM Finite State Machine 
+FYP Final Year Project 
+HTTP Hypertext Transfer Protocol 
+HTTPS HTTP Secure 
+IoT Internet of Things 
+IPA iOS App Store Package 
+JWT JSON Web Token 
+KYC Know Your Customer 
+LLM Large Language Model 
+LOC Lines of Code 
+MVP Minimum Viable Product 
+MVVM Model-View-ViewModel 
+OBE Outcome-Based Education 
+OTP One-Time Password 
+PK Primary Key 
+RBAC Role-Based Access Control 
+
+===== PAGE 13 =====
+ 13 
+Abbreviation Full Form 
+REST Representational State Transfer 
+RTDB Realtime Database 
+SDK Software Development Kit 
+SDLC Software Development Life Cycle 
+SPA Single Page Application 
+SQL Structured Query Language 
+SRS Software Requirements Specification 
+SSR Server-Side Rendering 
+SSL/TLS Secure Sockets Layer / Transport Layer Security 
+UAT User Acceptance Testing 
+UI / UX User Interface / User Experience 
+UK Unique Key 
+UML Unified Modeling Language 
+WSS WebSocket Secure 
+ 
+
+===== PAGE 14 =====
+  Chapter 1 
+ 
+14 
+ 
+Abstract 
+SkillLink is a cross-platform digital marketplace designed to address the fragmented urban service 
+economy in Pakistan, where productive skills go unexchanged, skilled labour is sourced through 
+unverified word-of-mouth, pricing is opaque and household appliance faults go undetected until 
+complete failure. The platform integrates four complementary services: a peer -to-peer skill-
+exchange network powered by a virtual currency (TimeCoin); a location-aware labour marketplace 
+with structured negotiation, live job tracking and post-completion verification; IoT monitoring 
+subsystem that streams appliance voltage and current data to detect anomalies in real time; and an 
+AI-assisted triage assistant that maps detected faults to the correct trade and surfaces a one-tap 
+booking. The system is built across three coupled modules: a Flutter mobile app a NestJS 11 
+backend connected to Cloud Firestore with a REST/Swagger surface and Socket.IO gateway and 
+a Next.js 16 web client (React 19, Redux Toolkit, MapLibre). Delivered over twenty-eight weeks 
+in six Agile sprints, the project demonstrates that skill exchange, labour brokerage and IoT-driven 
+AI triage can be unified on modern open-source infrastructure and establishes a foundation for 
+future work in payment escrow, background -verified employment, on-device anomaly 
+classification.  
+
+===== PAGE 15 =====
+  Chapter 1 
+ 
+15 
+ 
+INTRODUCTION 
+1.1 Background and Motivation 
+The advent of mobile internet, almost ubiquitous in Pakistan and the rise of smartphones, has added 
+millions of new players to the digital economy. The current telecommunications authority statistics 
+suggest that there are now well over one hundred and ninety million mobile subscribers and over 
+one hundred and thirty million broadband connections in the country with most of the internet 
+access occurring on personal mobile devices. Nonetheless, there are two very similar economic 
+practices that cannot be easily formalised and computerised: sharing personal and professional 
+knowledge among equals and outsourcing manual labour skills to help with domestic services. 
+On the one hand, a graphic designer in Lahore who requires Python training, or a medical student 
+who might give up his anatomy manual to seek assistance in a resume, has no organised place to 
+find someone to match. Skill exchange occurs either in the informal exchange of friends or on 
+general-purpose social sites that are neither designed to facilitate barter nor to do so at all most of 
+the time the skill just goes to waste. The absence of a neutral unit of value of asymmetric exchanges 
+(where one party requires five hours of design and the other one hour of tuition) is a particular 
+impediment that has been overcome in academic time-banking initiatives elsewhere, but not a 
+widespread consumer-facing model in South Asia. 
+On the second front, locating a reliable plumber, electrician, appliance technician or a carpenter is 
+a word-of-mouth thing. Homeowners call on neighbours, building watchmen or roadside adverts. 
+The bargaining of prices is negotiated orally, when the worker is already present and nothing is 
+documented in writing on the terms of agreement. No common concept of reputation: as long as a 
+worker fails to do good work in one neighbourhood, he/she can simply change and begin anew. 
+Other markets have platforms that address this issue effe ctively, including TaskRabbit, 
+Thumbtack, Urban Company; however, they do not serve Pakistan whatsoever or serve only a 
+small number of cities and a limited range of services. 
+A third more recent layer is placed over both problems. Smart meters, smart plugs, inverter-based 
+air-conditioning systems and other interconnected appliances that spurt out continuous waves of 
+voltage, current and power-consumption information have become common in many urban 
+Pakistani househ

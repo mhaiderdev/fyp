@@ -24,7 +24,18 @@ export function ProtectedRoute({
   }
 
   if (auth.status !== 'authenticated' || !auth.user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    // Keep query string (e.g. /boarding/go?token=…) so QR scan still verifies after login.
+    const from = `${location.pathname}${location.search || ''}${location.hash || ''}`;
+    // Also stash boarding QR token — survives login even if redirect state is lost.
+    if (location.pathname.startsWith('/boarding')) {
+      try {
+        const token = new URLSearchParams(location.search).get('token');
+        if (token) sessionStorage.setItem('lgu_pending_boarding_qr', token);
+      } catch {
+        // ignore
+      }
+    }
+    return <Navigate to="/login" replace state={{ from }} />;
   }
 
   if (roles && !roles.includes(auth.user.role)) {

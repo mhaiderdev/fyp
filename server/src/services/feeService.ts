@@ -1,8 +1,10 @@
 import { FeeRecord, type FeeStatus } from '../models/FeeRecord.js';
+import { StudentStaffProfile } from '../models/StudentStaffProfile.js';
 import { AppError } from '../utils/errors.js';
 import { writeAuditLog } from '../utils/audit.js';
 import { getSystemSettings } from './settingsService.js';
 import { notifyUser } from './notificationService.js';
+import { activatePassValidity, formatPkDate } from './passValidityService.js';
 
 export async function upsertFee(
   actor: { userId: string },
@@ -34,6 +36,10 @@ export async function upsertFee(
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
+
+  if (fee.status === 'PAID' || fee.status === 'WAIVED') {
+    await activatePassValidity(String(fee.userId), String(fee._id));
+  }
 
   await writeAuditLog({
     actorId: actor.userId,
@@ -74,6 +80,10 @@ export async function updateFeeStatus(
   fee.managedManually = true;
   await fee.save();
 
+  if (status === 'PAID' || status === 'WAIVED') {
+    await activatePassValidity(String(fee.userId), String(fee._id));
+  }
+
   await writeAuditLog({
     actorId: actor.userId,
     action: 'fees.status_change',
@@ -101,7 +111,12 @@ export async function isPassengerEligible(userId: string): Promise<{
   feeStatus?: FeeStatus;
 }> {
   const settings = await getSystemSettings();
-  const latest = await FeeRecord.findOne({ userId }).sort({ updatedAt: -1 });
+  const profile = await StudentStaffProfile.findOne({ userId });
+  const boarding = await FeeRecord.findOne({
+    userId,
+    period: { $regex: /^BOARDING-/i },
+  }).sort({ updatedAt: -1 });
+  const latest = boarding || (await FeeRecord.findOne({ userId }).sort({ updatedAt: -1 }));
   if (!latest) {
     return { eligible: false, reason: 'No fee record on file for this passenger' };
   }
@@ -112,5 +127,22 @@ export async function isPassengerEligible(userId: string): Promise<{
       feeStatus: latest.status,
     };
   }
+
+  const validUntil = profile?.passValidUntil || latest.validUntil;
+  if (validUntil && validUntil.getTime() < Date.now()) {
+    return {
+      eligible: false,
+      reason: `Boarding pass expired on ${formatPkDate(validUntil)}. Pay next month’s challan (due that same day) to renew.`,
+      feeStatus: latest.status,
+    };
+  }
+  if (profile?.boardingCardStatus === 'EXPIRED') {
+    return {
+      eligible: false,
+      reason: 'Boarding pass expired. Pay the new monthly challan to renew.',
+      feeStatus: latest.status,
+    };
+  }
+
   return { eligible: true, feeStatus: latest.status };
 }

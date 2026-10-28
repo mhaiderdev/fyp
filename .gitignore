@@ -19,6 +19,9 @@ coverage/
 .env.*.local
 !.env.example
 
+# WhatsApp Web session (linked device auth — do not commit)
+server/data/whatsapp-auth/
+
 # IDE / OS
 .DS_Store
 Thumbs.db

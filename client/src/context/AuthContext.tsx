@@ -18,6 +18,7 @@ type AuthContextValue = {
   user: AuthUser | null;
   permissions: string[];
   login: (email: string, password: string) => Promise<void>;
+  applySession: (data: { user: AuthUser; permissions: string[] }) => void;
   logout: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
   hasRole: (...roles: Role[]) => boolean;
@@ -52,12 +53,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const data = await authService.login(email, password);
+  const applySession = useCallback((data: { user: AuthUser; permissions: string[] }) => {
     setUser(data.user);
     setPermissions(data.permissions);
     setStatus('authenticated');
   }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const data = await authService.login(email, password);
+    applySession(data);
+  }, [applySession]);
 
   const logout = useCallback(async () => {
     try {
@@ -75,12 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       permissions,
       login,
+      applySession,
       logout,
       refresh,
       hasPermission: (permission: string) => permissions.includes(permission),
       hasRole: (...roles: Role[]) => (user ? roles.includes(user.role) : false),
     }),
-    [status, user, permissions, login, logout, refresh],
+    [status, user, permissions, login, applySession, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

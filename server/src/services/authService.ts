@@ -52,8 +52,34 @@ export function createAuthService(env: EnvConfig) {
     res.clearCookie(CSRF_COOKIE, { path: '/' });
   }
 
+  async function findUserForLogin(identifier: string) {
+    const id = identifier.toLowerCase().trim();
+    let user = await User.findOne({ email: id }).select('+passwordHash');
+    if (user) return user;
+
+    const digits = identifier.replace(/\D/g, '');
+    if (digits.length < 10) return null;
+
+    const last11 = digits.slice(-11);
+    const last10 = digits.slice(-10);
+    const emailCandidates = [
+      `d.${digits}@lgu.edu.pk`,
+      `d.${last11}@lgu.edu.pk`,
+      `d.${last10}@lgu.edu.pk`,
+      `d.0${last10}@lgu.edu.pk`,
+    ];
+    user = await User.findOne({ email: { $in: emailCandidates } }).select('+passwordHash');
+    if (user) return user;
+
+    const { DriverProfile } = await import('../models/DriverProfile.js');
+    const phoneCandidates = [digits, last11, last10, `0${last10}`];
+    const driver = await DriverProfile.findOne({ phone: { $in: phoneCandidates } });
+    if (!driver) return null;
+    return User.findById(driver.userId).select('+passwordHash');
+  }
+
   async function login(email: string, password: string, ipAddress?: string) {
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
+    const user = await findUserForLogin(email);
 
     if (!user) {
       throw new AppError(GENERIC_AUTH_FAILURE, 401, 'AUTH_FAILED');
@@ -64,7 +90,7 @@ export function createAuthService(env: EnvConfig) {
       throw new AppError(GENERIC_AUTH_FAILURE, 401, 'AUTH_FAILED');
     }
 
-    if (user.status !== 'ACTIVE') {
+    if (user.status === 'DISABLED') {
       throw new AppError('Account is disabled', 403, 'ACCOUNT_DISABLED');
     }
 
@@ -99,7 +125,7 @@ export function createAuthService(env: EnvConfig) {
     if (!user) {
       throw new AppError('Session expired or invalid', 401, 'SESSION_INVALID');
     }
-    if (user.status !== 'ACTIVE') {
+    if (user.status === 'DISABLED') {
       throw new AppError('Account is disabled', 403, 'ACCOUNT_DISABLED');
     }
     return user;

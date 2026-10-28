@@ -1,0 +1,782 @@
+
+===== PAGE 1 =====
+Lahore Garrison University, Lahore
+Quick Submit
+Quick Submit
+SRS
+Haider And Ali
+Document Details
+Submission ID
+trn:oid:::1:3596844398
+Submission Date
+Jun 18, 2026, 9:14 AM GMT+5
+Download Date
+Jun 18, 2026, 9:19 AM GMT+5
+File Name
+SRS_Bus_Monitoring_System_1.docx
+File Size
+1.5 MB
+26 Pages
+3,531 Words
+22,076 Characters
+Page 1 of 28 - Cover Page
+Submission ID
+trn:oid:::1:3596844398
+Page 1 of 28 - Cover Page
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 2 =====
+*% detected as AI
+AI detection includes the possibility of false positives. Although some text in 
+this submission is likely AI generated, scores below the 20% threshold are not 
+surfaced because they have a higher likelihood of false positives.
+Caution: Review required.
+It is essential to understand the limitations of AI detection before making decisions 
+about a student’s work. We encourage you to learn more about Turnitin’s AI detection 
+capabilities before using the tool.
+Disclaimer
+Our AI writing assessment is designed to help educators identify text that might be prepared by a generative AI tool. Our AI writing assessment may not always be accurate (i.e., our AI models 
+may produce either false positive results or false negative results), so it should not be used as the sole basis for adverse actions against a student. It takes further scrutiny and human 
+judgment in conjunction with an organization's application of its specific academic policies to determine whether any academic misconduct has occurred.
+Page 2 of 28 - AI Writing Overview
+Submission ID
+trn:oid:::1:3596844398
+Page 2 of 28 - AI Writing Overview
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 3 =====
+FYP SRS Document 
+ 
+Final Year Project 
+Software Requirement Specification 
+For 
+Smart AI Bus Monitoring System 
+BSCS 
+By 
+ 
+ 
+S# Name Registration #/Roll #/Section Mobile # E-Mail 
+1. Muhammad Haider Sp-23/BSCS/009 03498451683 sp-23-bscs-009@lgu.edu.pk 
+2. Muhammad Ali Sp-23/BSCS/070 03274810501 sp-23-bscs-070@lgu.edu.pk 
+ 
+ 
+ 
+ 
+ 
+ 
+Supervised by: 
+Ms. Ifra Shahzad     ___________________ (Signature) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Department of Computer Science 
+Lahore Garrison University 
+Lahore 
+ 
+Page 3 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 3 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 4 =====
+ 
+1. Introduction 
+1.1 Purpose 
+The aim of this Software Requirements Specification (SRS) document is to describe the Smart AI 
+Bus Monitoring System (Version 1.0) in detail, in complete and clear manner. It includes both 
+functional and non-functional requirements which are used to control the development, testing and 
+deployment of the project. This system implements the automatic systems by utilizing a web 
+application which is created for an education institute specifically Lahore Garrison University 
+(LGU) by giving it data-drivenness and intelligence while omitting manual processes. 
+1.2 Document Conventions 
+The document uses the standard engineering terminology. Bold text is used to highlight key 
+entities, system components and system-level actions. The requirement is labeled, each with a 
+different label, to be referenced and tracked. Priority Hierarchy: Each requirement is given a three-
+level priority: High (core features which must be included to launch the project); Medium 
+(analytical or ancillary operational features); Low (future expansion modules). 
+1.3 Intended Audience and Reading Suggestions 
+ Project Developers: Design structural patterns, write code modules, and orchestrate back-
+end/front-end integration.  
+ Examiner(s): To assess the academic breadth, level and relevance of the Final Year Project.  
+ System Administrators: For configuration knowledge, access control and deployment 
+layouts.  
+ Quality Assurance (QA) Engineers: To develop scripts of Unit, Integration, Validation and 
+User Acceptance Test based on the given specifications. 
+1.4 Product Scope 
+The Smart AI Bus Monitoring System is an AI-powered, hardware-independent web-based 
+solution designed to address transportation bottlenecks at Lahore Garrison University. Around 10-
+15 buses are used at LGU and operate 40-60% of the school's pupils using a manual coordinating 
+Page 4 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 4 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 5 =====
+system. Without real-time monitoring, delays occur, ETAs are unpredictable, and there are 
+administrative blind spots [1]. This software uses the built-in HTML5 Geolocation API on drivers' 
+mobile devices to get coordinates without using expensive GPS tracking equipment. The core 
+pipeline: 
+ Delivers your coordinates in real time through secure WebSockets (Socket.io) to a central 
+backend server.  
+ Calculates accurate ETAs using Artificial Intelligence techniques such as Linear 
+Regression, Random Forest architectures [2].  
+ Enables conversational analytics queries for administrators and students with the help of 
+Retrieval-Augmented Generation (RAG) [2] .  
+ Automates institutional processes like QR code passenger verification, vehicle capacity 
+tracking and student fee auditing [2].  
+2. Overall Description 
+2.1 Product Perspective 
+It's built as a standalone web application using the MERN (Mongo, Express, React, Node) [3] [4] 
+[5]stack and a dedicated layer of AI microservices, built with Python. The application architecture 
+supports real-time data flow and one-to-one communication among the user dashboards on the 
+front-end, the webSockets gateway, the data collections in the database, and the machine learning 
+inference pipelines [6]. 
+Page 5 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 5 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 6 =====
+ 
+2.2 Product Functions 
+ Coordinate arrays from mobile viewports: Send continuous coordinate arrays to the 
+platform, without requiring hardware.   
+ Route Deviation Warning: Compare current positions with a polyline of predefined 
+positions to alert to deviation.  
+ Machine Learning Based ETA Computations: Use history of travel to get travel time 
+metrics, using distance, time interval and coordinates data.   
+ Passenger Lifecycle Verification: Make QR arrays that check students at point-of-entry 
+and monitor over capacity scenarios. 
+ Automated Fiscal tracking: Audit parameters, cross examine fee logs and trigger contextual 
+reminders. 
+Page 6 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 6 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 7 =====
+ Structural documents and real-time operational collections: Query them conversationally 
+with the RAG-Driven Knowledge Engine. 
+2.3 User Classes and Characteristics 
+User Class Technical 
+Sophistication 
+Primary Roles and System 
+Interactions 
+Access Privileges 
+System 
+Administrator 
+High Oversees university transit 
+patterns, manages vehicle 
+inventories, modifies software 
+variables, reviews audit trails, 
+and submits RAG analytical 
+prompts. 
+Full CRUD access to 
+all collections and 
+parameters. 
+Transport 
+Office Manager 
+Medium Updates financial variables, sets 
+fees, monitors route anomalies, 
+assigns drivers, and processes 
+operational sheets. 
+Full access to 
+transport operational 
+and billing modules. 
+Bus Driver Low Logs into the portal at shift 
+initiation, keeps the Geolocation 
+tracking session active, and 
+reviews boarding counts. 
+Restrictive write-only 
+access to location data 
+and read access to 
+manifest arrays. 
+Student / 
+Passenger 
+Medium Monitors live vehicle paths, 
+views ETA predictions, checks 
+outstanding financial balances, 
+scans boarding QR IDs, and 
+queries the AI assistant. 
+Read-only tracking 
+data access and 
+personalized 
+read/write access to 
+user profiles. 
+ 
+2.4 Operating Environment 
+ The application should be consistent across the following environments:  
+Page 7 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 7 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 8 =====
+ Frontend Execution Environments: Latest versions of Google Chrome (v110+), Mozilla 
+Firefox (v112+), Apple Safari (v16+), and Microsoft Edge (v110+). Responsive layout 
+constraints need to include the mobile viewport as low as 360px width. 
+ Server Infrastructure Requirements: Node.js LTS runtime environment (v20.x or higher), 
+Python (v3.11.x), deployment to cloud-containers with a Linux ecosystem (Ubuntu Server 
+22.04 LTS recommended). 
+ Persistent document models stored in Database Management System MongoDB Atlas 
+Cluster (v7.0+). 
+2.5 Design and Implementation Constraints 
+ Technical boundary for development: Zero Dedicated Tracker Hardware Policy: The 
+application should not require any dedicated trackers hardware which is hard-coded into 
+the vehicles.  
+ All spatial coordinate data must be from software layer APIs. Database Architecture 
+Constraints: Should be able to store arbitrary JSON tracking sequence and trip structures 
+historically in document-oriented structure (MongoDB).  
+ The platform needs to strictly comply with the standardization of Google Maps Platform 
+ecosystem (Maps JavaScript API and Geolocation API), and to be bound solely by API 
+key quotas and credential configuration. 
+2.6 User Documentation 
+ Admin/Instructional Materials: A detailed Deployment Guide with API key configuration, 
+Python dependency configuration, MongoDB schemas and ecosystem setups.  
+ Operational User Manuals: contextual manuals for Transport Office, Drivers, and Students 
+(portal navigation).   
+ Contextual AI Reference Sheet: A template to gather successful syntactical patterns of 
+queries in the RAG terminal. 
+2.7 Assumptions and Dependencies 
+The following technical assumptions are made in the project constraints:  
+Page 8 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 8 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 9 =====
+ Driver Device Capabilities: Drivers will own smartphones that have HTML5 Geolocation 
+software running and always have cell service available. 
+ Training Dataset Feasibility: Assumes that open source transit datasets (NYC Bus [7], TfL 
+[8], or UK Open Data [9]) are sufficiently representative of real world operational 
+frequencies to be used to start the ML predictive baseline prior to the university-specific 
+data models.  
+ Network Continuity: Assumes that cell phone reception will be available in the regular 
+LGU transit network. 
+3. External Interface Requirements 
+3.1 User Interfaces 
+ Intuitive, responsive, visually accessible dashboards: Design Standards: Apply modern 
+web standards, with simple, scannable layouts, and clear typographic hierarchies.  
+ Theme & Palette: Use themes from the professional university and clearly distinguish the 
+alert indicator signals of system components.  
+Responsive Components: 
+ Driver View: A simple interface with a large ‘Start Shift' toggle button, tracking status 
+indicators and real time passenger counts.  
+ Student View: Interactive map with route lines, animated pin markers, animated ETA 
+timers and an expandable chat interface.  
+ Admin View: A multi-pane view of operational statuses, system logs, data analytics 
+widgets, and financial reports. 
+3.2 Hardware Interfaces 
+ Client Smartphones (Drivers/Students): Integrates with onboard GPS chips using high-
+accuracy mobile browser Geolocation APIs to get latitude, longitude, heading, and speed.  
+ Display Units & Optical Scanners: If an employee has a smartphone with a rear-facing 
+camera, they can capture and process high-contrast QR boarding badges at 30 frames per 
+second. 
+Page 9 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 9 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 10 =====
+3.3 Software Interfaces 
+Interface Target Connection 
+Protocol 
+Purpose and Transmitted Data Profile 
+Google Maps API Secure HTTPS via 
+JS SDK 
+Renders map tile matrices, paths coordinates 
+onto polylines, and manages spatial assets. 
+Mongoose ODM 
+Layer 
+Native MongoDB 
+Driver 
+Maps object schemas to MongoDB storage 
+collections for system configurations. 
+Python ML 
+Microservice 
+RESTful HTTP / 
+JSON POST 
+Offloads ETA and delay forecasting matrices 
+from Node.js to Scikit-learn runtimes. 
+LLM & Vector DB 
+Provider 
+Secure HTTPS / 
+REST API 
+Processes natural language vector structures to 
+power contextual RAG chatbot responses. 
+ 
+3.4 Communications Interfaces 
+ WebSockets Gateway (Socket.io): Creates full duplex, bi-directional, persistent TCP 
+tunnels with TLS v1.3 encryption (wss://). Active driver applications send location packets 
+every 3000ms.  
+ All REST requests use https:// Application API Endpoints and JSON Payloads. 
+ Notification Routing (SMTP/SMS Gateways): Automated transactions notifications, 
+payment verifications, and operational delay notifications are based on SMTP 
+configurations and standard REST endpoints for external telecom APIs. 
+4. System Features 
+4.1 Real-time Bus tracking and route deviation detection 
+4.1.1 Description and Priority 
+Manage your buses as if they were on the map.Control your buses like they were on the map. The 
+system collects and reports the real-time bus location without a dedicated hardware. It will 
+Page 10 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 10 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 11 =====
+constantly compare these positions with pre-defined routes and alert and record any anomaly. 
+Priority: High 
+4.1.2 Stimulus/Response Sequences 
+ Stimulus: The Driver switches "Start Shift" on the mobile interface.  
+ Response: This creates a WebSocket tunnel and pushes location data to all student's and 
+administrator's map viewports.  
+ Stimulus: A bus is more than 150 meters off the assigned route path.  
+ Response: Creates a route anomaly record, updates the admin dashboard status and sends 
+a notification to the Transport Manager. 
+4.1.3 Functional Requirements 
+ REQ-1.1 (Coordinate Polling Frequency): If a shift is active, the driver client application 
+shall poll the Geolocation API at least once every 3000ms, excluding any data packets that 
+are of poor accuracy (>25 metres radius) [1] 
+ REQ-1.2 (WebSocket Transmission): The data needed for this will be sent as structured 
+JSON payloads with the fields {busId, driverId, lat, lng, speed, timestamp} on an active 
+Socket.io channel [6]. 
+ REQ-1.3 (Spatial Fencing & Geofencing Check): The backend should perform cross-track 
+distance calculations for all coordinates updates and check against a route polyline array 
+defined.  
+ REQ-1.4 (Deviation Alert Triggering): When the calculated cross-track distance is more 
+than 150m for three tracking updates, the route deviation entry record needs to be created 
+and sent to the administrative dashboard. 
+4.2 Machine Learning ETA Prediction and Delay Reason Analysis 
+4.2.1 Description and Priority  
+The system generates arrival time predictions and dynamically analyzes and records transit delays 
+using machine learning models. Priority: High 
+4.2.2 Stimulus/Response sequences 
+ Stimulus: A student checks a particular bus line in their dashboard.  
+ Response: The system provides the coordinate vector to the active inference engine, and 
+provides an exact map ETA.  
+Page 11 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 11 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 12 =====
+ Stimulus: An active bus falls 15 minutes behind schedule.  
+ Response: The system activates the Delay Reason Analysis module, cross-references 
+traffic conditions, records the reason for the delay into the system, and updates the ETA on 
+all student dashboards. 
+4.2.3 Functional Requirements 
+REQ-2.1 (Model pipeline selection): The AI module should have trained instances of Linear 
+Regression and Random Forest models. The AI module should have trained instances of Linear 
+Regression and Random Forest models. It should use Mean Absolute Error (MAE) to assess the 
+performance of a model, and adopt the most accurate model for actual predictions [10].  
+REQ-2.2 (Predictive Attribute Mapping): The inference engine will require five main attributes to 
+be passed to it for real-time calculation: [Current Distance, Average Segment Speed, Hour of Day, 
+Day of Week, Historical Segment Latency] [11].  
+REQ-2.3 (Delay Reason Extraction): If a transit delay is identified, then, the system should 
+evaluate real-time parameters in comparison with historical trends and classify the delay reason 
+into one of the three following categories: Traffic Congestion, Route Diversion, Operational 
+Inefficiency [2]. 
+4.3 Transport Fee Management and Verification 
+4.3.1 Description and Priority 
+ 
+This module replaces manual billing cycles, payment collections, and student tracking in 
+spreadsheets, and automates the entire process of tracking student subscriptions. Priority: Medium    
+ 
+4.3.2 Stimulus/Response sequences 
+Stimulus: The monthly fee ledger update is posted by the Transport Manager. 
+Response: System updates student accounts, calculates individual outstanding balances and 
+refreshes metrics on financial dashboard. Student opens their personal mobile application 
+dashboard. 
+Stimulus: A student activates his/her personal mobile application dashboard. 
+Page 12 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 12 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 13 =====
+Response: The system displays clear financial summary with information about total fees, payment 
+made, remaining dues and the payment due date. 
+4.3.3 Functional Requirements 
+REQ-3.1 Subscription Database Mapping (functional): Ensure that there are relationships between 
+the individual Student profiles and specific collections of Transport Subscription and Payment. 
+REQ-3.2 (Automated Balance Calculations): The billing engine shall be able to compute a specific 
+account's balance based on the formula: "Amount Due" = "Total Assigned Fee" – "Total Verified 
+Payments". For 3 types of billing events, the system should automatically send notifications – 7 
+days before due date – (Upcoming Payment Reminder) by multiple channels – e-mail, in-
+app.Immediately upon payment is processed (Payment Confirmation).Late on 1 day after due date 
+(Overdue Balance Alert). 
+4.4 QR Code Passenger Boarding Verification & Overcrowding Detection 
+4.4.1 Description and Priority: Description and priority 
+During boarding of vehicles; electronic passenger authentication and tracking of passenger 
+manifests through dynamic QR scans. Priority: High    
+4.4.2 Stimulus/Response Sequences  
+Stimulus: The student presents his/her QR Code that is dynamic, and has been displayed inside an 
+app, to the vehicle scanner interface.  
+Response: System updates passenger manifest, records entry time and updates vehicle's capacity 
+head count.  
+Stimulus: Passenger capacity of vehicle is reached or exceeded.  
+Response: The answer is that a warning banner on the administrative console is displayed, along 
+with an overcrowding event in the system. 
+4.4.3 Functional Requirements 
+REQ-4.1 (QR Generation and Encryption QR): Generate a dynamic QR code which refreshes 
+every 30 seconds to prevent sharing of badges, with secure cryptographic token.  
+REQ-4.2 (Manifest Reconciliation Engine): Prior to departure the system should compare the 
+passengers scanned with the registered route manifest and present the driver/administrator with a 
+passenger manifest list of missing passengers.  
+Page 13 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 13 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 14 =====
+REQ-4.3 (Overcrowding Threshold Verification): When the vehicle has only one legal bus 
+capacity and the count of the boarding persons exceeds the legal bus capacity, then the backend 
+should trigger an Overcrowding Alert. 
+4.5 RAG Based University Transport Assistant (Chatbot) 
+4.5.1 Description and Priority  
+An advanced natural language terminal using Retrieval-Augmented Generation (RAG) to allow 
+users to query real-time data and historical transit logs.  Priority: Medium   
+4.5.2 Stimulus/response Sequences 
+Stimulus: When an administrator enters a very complex analytical query in the terminal (e.g., 
+"Which routes had the longest delays last week?").   
+Response: The system processes the prompt, checks the database collections and provides a 
+relevant, context-appropriate natural language response. 
+Stimulus: Student requests bus arrival information: "When will Bus 3 arrive at the campus stop?".   
+Response: The system retrieves the active machine learning ETA and provides a direct ETA.  
+4.5.3 Functional Requirements:  
+REQ 5.1(Vector Data Ingestion Pipeline): The RAG pipeline is required to vectorize historical 
+transit documents, route schedules and systemic database records to a high-performance vector 
+database core [5].   
+REQ-5.2 (Hybrid Query Execution): The chatbot engine should be able to execute hybrid search 
+queries, that is, using a combination of structural (SQL-like) filters on the metadata of the data 
+sources, and semantic (natural language) parsing of the query.   
+REQ-5.3 (Context Sanitization & Guardrails): When the user types in a transport query other than 
+a LGU transport, the chatbot system should respond to an LSU transport query with a default 
+message: "I am trained to assist only with LGU transport queries. 
+4.6 Predictive Delay Forecasting & Route Optimization 
+4.6.1 Description and Priority 
+Analyzes multi-layered data arrays of historical data to predict possible delays and optimal 
+university path.  Priority: Medium    
+Page 14 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 14 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 15 =====
+4.6.2 Stimulus/Response Sequences 
+Stimulus: The predictive scheduling engine's weekly automated review cycle is executed.   
+Response: The system is used to analyze past trips and produce a forward looking delay forecast 
+map for the following week.   
+Stimulus: Presence of chronic delays on a given link.   
+Response: Route optimization module looks at the other routes and recommends an optimized 
+sequence of stops to the administrators.   
+4.6.3 Functional Requirements 
+The system should implement a time-series forecasting pipeline every week to forecast future 
+segment latencies, based on historical delay patterns (REQ-6.1) [12] .   
+The three parameters that must be determined by the route optimization algorithm are: historical 
+transit delay trends, live traffic congestion inputs and student demand distributions for stops (REQ-
+6.2).  
+When a 25% segment delay lasts for more than 2 weeks, the system shall be able to compute and 
+display alternative route geometries to administrators through the dashboard (REQ-6.3). 
+4.7 Smart Transport Analytics Dashboard 
+4.7.1 Description and Priority 
+A centralized dashboard to give administrators real-time operational metrics and full reporting.  
+Priority: Medium    
+To open the main analytics console pane, click  
+4.7.2 Stimulus/Response Sequences 
+An administrator opens the main analytics console pane.   
+Response: It pulls data from system collections and displays charts on the dashboard representing 
+vehicle usage, driver performance, and revenue tracking.   
+Action: The system finishes the monthly reporting cycle. 
+Response: The reporting engine produces detailed PDFs for the transit efficiencies, driver speed 
+violations and fee collect.   
+Page 15 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 15 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 16 =====
+4.7.3 Functional Requirements 
+REQ-7.1 (Real-Time KPI Tracking): There should be KPI widgets on the administrative dashboard 
+to track the number of students, active routes, and metrics used on the fleet in real-time.   
+REQ-7.2 (Driver Behavior Auditing): Drivers' tracking updates should be analyzed to record speed 
+violations (speeds >60 km/h) and un-scheduled route stops, and these violations should be shown 
+on a driver performance card.   
+REQ-7.3 (Financial Ledger Auditing): The dashboard needs to be able to calculate and display 
+various revenue metrics, such as total number of fees collected, outstanding dues, and a list of 
+student accounts that are overdue. 
+5. Other Nonfunctional Requirements 
+5.1 Performance Requirements 
+PERF-1 (WebSocket Latency Target): The Socket.io backend architecture should receive the 
+driver location coordinates and send them to the connected clients within 500ms when 1000 
+concurrent sessions are used.  
+PERF-2 (ML Inference Speed): Python ML microservice should provide an ETA prediction within 
+300ms from the moment the python receives an input attribute vector.  
+PERF-3 (Responsive Map Rendering): Map interfaces should render updates to the coordinates in 
+a smooth way at 60 FPS, without any memory leaks or UI freezes during extended tracking 
+sessions. 
+5.2 Safety Requirements 
+SAFE-1 (Safe Distraction-Free Driver UI): The driver client application interface should be 
+designed to be simple and have high contrast, with automatic transitions to and from states to 
+prevent driver distraction and manual entry during operation.  
+SAFE-2 (Critical Overcrowding Alerts): The system must be able to log and flag overcrowding 
+events as they occur to ensure that the safety of pupils and to prevent over capacity operations of 
+vehicles. 
+Page 16 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 16 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 17 =====
+5.3 Security Requirements 
+SEC-1 (API Authentication Gateways): All system API routes should be secured with the use of 
+JSON Web Token (JWT) authorization layers and the credentials should be securely stored by 
+using HTTP-only cookies. Location Ingestion Validation – Ensure that the location coordinates 
+received at the backend are within a sensible speed range to avoid the possibility of location 
+spoofing or fake location coordinate received from modified clients. All persistent data at rest in 
+MongoDB should be protected with AES-256 security standards and all data in transit should be 
+protected by TLS v1.3 security protocols. 
+5.4 Software Quality Attributes 
+QUAL-1 (High Availability Architecture): System architecture should aim for an uptime (high 
+availability) of 99.9% for monitoring services during peak hours of operation for University transit 
+(between 07:00 and 18:00 PKT). 
+QUAL-2 (Extensible Modular Design): The system components should be designed in a modular 
+fashion: Core tracking structures should be separated from tracking services which are used for 
+machine learning inference, enabling the upgrade of one without affecting the other. The system 
+interfaces should have a minimum score of 80 on the System Usability Scale (SUS) and provide 
+easy navigation paths for users with varying levels of experience. The user interfaces should have 
+a minimum System Usability Scale (SUS) score of 80 and should offer intuitive navigation paths 
+for all user levels. 
+5.5 Business Rules 
+BIZ-1 (Access Control Constraints): Only verified students with an active institutional registration 
+at Lahore Garrison University will be able to access transit maps, route schedules, and AI chatbot 
+interfaces.  
+BIZ-2 (Driver Shift Compliance): Drivers are not allowed to start or stream shift tracking data 
+before or after their designated operational transit times (06:00 - 20:00 PKT). 
+BIZ-3 (Financial Status Deactivation): Students with a financial status deactivation will be sent 
+automated notices and may have their boarding QR access token temporarily deactivated. 
+Page 17 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 17 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 18 =====
+ 
+5.6 Detailed Subsystem Design Diagrams 
+ 
+5.6.1 Use Case Diagram 
+ 
+ 
+Page 18 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 18 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 19 =====
+ 
+ 
+ 
+Page 19 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 19 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 20 =====
+5.6.2 Entity-Relationship Diagram 
+ 
+Page 20 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 20 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 21 =====
+5.6.3 System Architecture Diagram 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Page 21 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 21 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 22 =====
+5.6.4 Activity Diagram 
+ 
+Page 22 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 22 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 23 =====
+ 
+5.6.5 Sequence Diagram 
+ 
+5.6.6 Component Diagram 
+ 
+Page 23 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 23 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 24 =====
+5.6.7 State machine Diagram 
+ 
+Page 24 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 24 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 25 =====
+5.6.8 Class Diagram 
+ 
+Page 25 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 25 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 26 =====
+5.6.9 Data Flow Diagram 
+ 
+Page 26 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 26 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 27 =====
+5.6.10 Database Diagram 
+ 
+References 
+[1] F. Siddiqui, A. Springwala, D. Shaikh, and S. Siddiqui, “GPS Based Bus Arrival Time Prediction 
+System”, Accessed: Jun. 17, 2026. [Online]. Available: www.ijert.org 
+[2] M. Skhosana and A. E. Ezugwu, “A Real-Time Machine Learning-Based Public Transport Bus-
+Passenger Information System,” International Journal of Sustainable Development and 
+Planning, vol. 16, no. 7, pp. 1221–1238, Nov. 2021, doi: 10.18280/IJSDP.160703. 
+[3] “React.” Accessed: Jun. 17, 2026. [Online]. Available: https://react.dev/ 
+[4] “Node.js — Run JavaScript Everywhere.” Accessed: Jun. 17, 2026. [Online]. Available: 
+https://nodejs.org/en 
+Page 27 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 27 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+
+
+===== PAGE 28 =====
+[5] “Welcome to the MongoDB Docs - MongoDB Documentation - MongoDB Docs.” Accessed: 
+Jun. 17, 2026. [Online]. Available: https://www.mongodb.com/docs/ 
+[6] “Socket.IO.” Accessed: Jun. 17, 2026. [Online]. Available: https://socket.io/ 
+[7] “New York City Bus Data.” Accessed: Jun. 17, 2026. [Online]. Available: 
+https://www.kaggle.com/datasets/stoney71/new-york-city-transport-statistics 
+[8] “Open data users - Transport for London.” Accessed: Jun. 17, 2026. [Online]. Available: 
+https://tfl.gov.uk/info-for/open-data-users/ 
+[9] “National Data Library - The home of UK public data - data.gov.uk.” Accessed: Jun. 17, 2026. 
+[Online]. Available: https://www.data.gov.uk/ 
+[10] P. Pov, S. Phauk, D. Valy, and N. Saum, “Bus Arrival Time Prediction Using Machine Learning 
+Approaches.” [Online]. Available: http://techno-srj.itc.edu.kh/ 
+[11] T. Reich, M. Budka, D. Robbins, and D. Hulbert, “Survey of ETA prediction methods in public 
+transport networks,” Apr. 2019, [Online]. Available: http://arxiv.org/abs/1904.05037 
+[12] E. Antypas, G. Spanos, A. Lalas, K. Votis, and D. Tzovaras, “A time-series approach for 
+estimated time of arrival prediction in autonomous vehicles,” Transportation Research Procedia, 
+vol. 78, pp. 166–173, 2024, doi: 10.1016/J.TRPRO.2024.02.022. 
+  
+Page 28 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398
+Page 28 of 28 - AI Writing Submission
+Submission ID
+trn:oid:::1:3596844398

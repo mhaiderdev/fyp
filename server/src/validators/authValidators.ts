@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import { ACCOUNT_STATUSES, ROLES } from '../types/roles.js';
+import { CNIC_REGEX } from '../utils/cnic.js';
+
+const cnicSchema = z
+  .string()
+  .trim()
+  .regex(CNIC_REGEX, 'CNIC must be in format 35201-8337506-3');
 
 const passwordSchema = z
   .string()
@@ -7,9 +13,48 @@ const passwordSchema = z
   .max(128, 'Password is too long');
 
 export const loginSchema = z.object({
-  email: z.string().email().max(180),
+  email: z.string().min(3).max(180),
   password: z.string().min(1).max(128),
 });
+
+export const registerStudentSchema = z
+  .object({
+    name: z.string().trim().min(2).max(120),
+    email: z.string().email().max(180),
+    password: z.string().min(8).max(128),
+    confirmPassword: z.string().min(8).max(128),
+    cnic: cnicSchema,
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+export const registerDriverSchema = z
+  .object({
+    name: z.string().trim().min(2).max(120),
+    email: z
+      .string()
+      .trim()
+      .email()
+      .max(180)
+      .refine((value) => value.toLowerCase().endsWith('@lgu.edu.pk'), {
+        message: 'Driver email must end with @lgu.edu.pk',
+      }),
+    cnic: cnicSchema,
+    phone: z.string().trim().min(10).max(30),
+    busName: z.string().trim().min(2).max(120),
+    busPlateNumber: z.string().trim().min(3).max(32),
+    seatCapacity: z.coerce.number().int().min(1).max(120),
+    password: z.string().min(8).max(128),
+    confirmPassword: z.string().min(8).max(128),
+    /** Optional; defaults to bus plate when omitted. */
+    licenseNumber: z.string().trim().min(3).max(64).optional(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
 
 export const createUserSchema = z
   .object({

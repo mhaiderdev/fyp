@@ -13,6 +13,7 @@ import { createHealthRoutes } from './routes/healthRoutes.js';
 import { createNotificationRoutes } from './routes/notificationRoutes.js';
 import { createTrackingRoutes } from './routes/trackingRoutes.js';
 import { createTransportRoutes } from './routes/transportRoutes.js';
+import { createWhatsAppRoutes } from './routes/whatsappRoutes.js';
 import { getSocketServer } from './sockets/index.js';
 
 export function createApp(env: EnvConfig) {
@@ -23,7 +24,23 @@ export function createApp(env: EnvConfig) {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.FRONTEND_URL,
+      origin: (origin, callback) => {
+        if (!origin || origin === env.FRONTEND_URL) {
+          callback(null, true);
+          return;
+        }
+        // Allow phone/LAN access in development (same Wi-Fi as the PC).
+        if (
+          env.NODE_ENV !== 'production' &&
+          /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d+)?\/?$/.test(
+            origin,
+          )
+        ) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error(`CORS blocked for origin: ${origin}`));
+      },
       credentials: true,
     }),
   );
@@ -49,6 +66,7 @@ export function createApp(env: EnvConfig) {
   app.use('/api', createFeeRoutes(env, auth));
   app.use('/api/analytics', createAnalyticsRoutes(env, auth));
   app.use('/api', createNotificationRoutes(env, auth));
+  app.use('/api', createWhatsAppRoutes(env, auth));
 
   app.use((_req, res) => {
     res.status(404).json({

@@ -21,15 +21,45 @@ export const transportApi = {
   trip: (id: string) => apiRequest<{ trip: any; stops: any[] }>(`/transport/trips/${id}`),
   createTrip: (body: unknown) => apiRequest('/transport/trips', { method: 'POST', body }),
   startTrip: (id: string) => apiRequest(`/transport/trips/${id}/start`, { method: 'POST' }),
+  startDriverSession: () => apiRequest('/transport/trips/start-session', { method: 'POST' }),
+  routeAvailability: () => apiRequest<{ routes: any[] }>('/transport/route-availability'),
+  searchStops: (q: string) =>
+    apiRequest<{ results: any[] }>(`/transport/stops/search?q=${encodeURIComponent(q)}`),
+  assignDriverRoute: (id: string, routeId: string) =>
+    apiRequest(`/transport/drivers/${id}/assign-route`, {
+      method: 'PATCH',
+      body: { routeId },
+    }),
+  applyBoardingCard: (body: unknown) => apiRequest('/boarding/apply', { method: 'POST', body }),
+  boardingCard: () => apiRequest<any>('/boarding/card'),
+  generateBoardingPass: () => apiRequest('/boarding/pass', { method: 'POST' }),
+  generateNextMonthChallan: () => apiRequest('/boarding/challan/next', { method: 'POST' }),
+  scanTripQr: (body: unknown) => apiRequest('/boarding/scan-qr', { method: 'POST', body }),
   completeTrip: (id: string) => apiRequest(`/transport/trips/${id}/complete`, { method: 'POST' }),
   cancelTrip: (id: string, reason: string) =>
     apiRequest(`/transport/trips/${id}/cancel`, { method: 'POST', body: { reason } }),
   checklist: (id: string, body: unknown) =>
     apiRequest(`/transport/trips/${id}/checklist`, { method: 'POST', body }),
-  live: () => apiRequest<{ trips: any[]; staleThresholdSeconds: number; googleMapsConfigured: boolean }>(
-    '/tracking/live',
-  ),
+  live: () => apiRequest<{
+    trips: any[];
+    staleThresholdSeconds: number;
+    googleMapsConfigured: boolean;
+    myStop?: { id: string; name: string; lat: number; lng: number; sequence?: number } | null;
+    students?: Array<{
+      id: string;
+      name: string;
+      stopName?: string | null;
+      lat: number;
+      lng: number;
+      tripId?: string | null;
+      receivedAt?: string;
+      stale?: boolean;
+      isMe?: boolean;
+    }>;
+  }>('/tracking/live'),
   postLocation: (body: unknown) => apiRequest('/tracking/location', { method: 'POST', body }),
+  postStudentLocation: (body: unknown) =>
+    apiRequest('/tracking/student-location', { method: 'POST', body }),
   incidents: () => apiRequest<{ incidents: any[] }>('/tracking/incidents'),
   resolveIncident: (id: string, reason: string) =>
     apiRequest(`/tracking/incidents/${id}/resolve`, { method: 'POST', body: { reason } }),
@@ -39,6 +69,17 @@ export const transportApi = {
   settings: () => apiRequest<{ settings: any }>('/analytics/settings'),
   updateSettings: (body: unknown) =>
     apiRequest<{ settings: any }>('/analytics/settings', { method: 'PATCH', body }),
+  whatsappStatus: () =>
+    apiRequest<{
+      status: string;
+      ready: boolean;
+      qrDataUrl: string | null;
+      detail: string;
+      webEnabled: boolean;
+      cloudConfigured: boolean;
+      webhookConfigured: boolean;
+    }>('/whatsapp/status'),
+  whatsappReconnect: () => apiRequest('/whatsapp/reconnect', { method: 'POST' }),
   myFees: () => apiRequest<{ fees: any[]; paymentGatewayConfigured: boolean }>('/fees/me'),
   fees: () => apiRequest<{ fees: any[]; paymentGatewayConfigured: boolean }>('/fees'),
   createFee: (body: unknown) => apiRequest('/fees', { method: 'POST', body }),

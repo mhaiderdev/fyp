@@ -104,9 +104,15 @@ export function createAnalyticsRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
           feeEligibleStatuses: z.array(z.string()).optional(),
           locationMinIntervalSeconds: z.number().int().positive().optional(),
           timezoneDisplay: z.string().optional(),
+          guardianWhatsAppAutoSend: z.boolean().optional(),
         })
         .parse(req.body);
       const settings = await updateSystemSettings(body);
+      // Keep WhatsApp gateway running whenever auto-send is ON (default).
+      if (settings.guardianWhatsAppAutoSend !== false) {
+        const { startWhatsAppWebGateway } = await import('../services/whatsappWebGateway.js');
+        void startWhatsAppWebGateway();
+      }
       res.json({ settings });
     }),
   );

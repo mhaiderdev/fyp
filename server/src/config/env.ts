@@ -19,6 +19,18 @@ const envSchema = z.object({
   SEED_ADMIN_EMAIL: z.string().email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(10).optional(),
   SEED_ADMIN_NAME: z.string().min(2).max(120).optional(),
+  WHATSAPP_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  /** Link a real WhatsApp via QR (Baileys) so guardian alerts auto-send with no student Send tap. */
+  WHATSAPP_WEB_ENABLED: z
+    .string()
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === '') return true;
+      return !['0', 'false', 'no', 'off'].includes(v.toLowerCase());
+    }),
+  /** Optional custom gateway: POST { to, message } */
+  WHATSAPP_WEBHOOK_URL: z.string().optional().default(''),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

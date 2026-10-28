@@ -5,6 +5,7 @@ export type UserAttrs = {
   name: string;
   email: string;
   universityId?: string;
+  cnic?: string;
   passwordHash: string;
   role: Role;
   status: AccountStatus;
@@ -33,6 +34,14 @@ const userSchema = new Schema<UserAttrs>(
       trim: true,
       uppercase: true,
       maxlength: 64,
+    },
+    cnic: {
+      type: String,
+      required: false,
+      unique: true,
+      sparse: true,
+      trim: true,
+      maxlength: 20,
     },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, required: true },

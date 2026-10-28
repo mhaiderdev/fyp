@@ -4,22 +4,14 @@ import { DataTable } from '../components/ui/DataTable';
 import { Notification } from '../components/ui/Notification';
 import { Spinner } from '../components/ui/Spinner';
 import { StatusBadge } from '../components/ui/StatusBadge';
-import { useAuth } from '../context/AuthContext';
 import { ApiError, apiRequest } from '../services/apiClient';
 import type { AuthUser, Role } from '../types/auth';
 
 type UserRow = AuthUser;
 
-const roleOptionsForManager: Role[] = ['DRIVER', 'STUDENT_STAFF'];
-const roleOptionsForAdmin: Role[] = [
-  'SYSTEM_ADMIN',
-  'TRANSPORT_MANAGER',
-  'DRIVER',
-  'STUDENT_STAFF',
-];
+const roleOptionsForAdmin: Role[] = ['SYSTEM_ADMIN', 'DRIVER', 'STUDENT_STAFF'];
 
 export function UsersPage() {
-  const auth = useAuth();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +24,7 @@ export function UsersPage() {
   const [universityId, setUniversityId] = useState('');
   const [licenseNumber, setLicenseNumber] = useState('');
 
-  const creatableRoles = auth.hasRole('SYSTEM_ADMIN') ? roleOptionsForAdmin : roleOptionsForManager;
+  const creatableRoles = roleOptionsForAdmin;
 
   async function loadUsers() {
     setLoading(true);
@@ -104,8 +96,7 @@ export function UsersPage() {
       <div>
         <h2 className="text-3xl">User provisioning</h2>
         <p className="mt-2 text-[var(--color-muted)]">
-          Authorized staff can create accounts. Public visitors cannot register as admins or
-          managers.
+          Authorized staff can create accounts. Public visitors cannot register as admins.
         </p>
       </div>
 
@@ -114,7 +105,7 @@ export function UsersPage() {
 
       <form
         onSubmit={onCreate}
-        className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-white p-5 md:grid-cols-2"
+        className="form-card grid gap-3 rounded-xl border border-[var(--color-border)] bg-white p-5 md:grid-cols-2"
       >
         <h3 className="md:col-span-2 text-xl">Create account</h3>
         <input

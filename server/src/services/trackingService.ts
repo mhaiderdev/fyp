@@ -1,7 +1,10 @@
 import { DeviationIncident } from '../models/DeviationIncident.js';
 import { LocationUpdate } from '../models/LocationUpdate.js';
 import { Route } from '../models/Route.js';
+import { StudentLiveLocation } from '../models/StudentLiveLocation.js';
+import { StudentStaffProfile } from '../models/StudentStaffProfile.js';
 import { Trip } from '../models/Trip.js';
+import { User } from '../models/User.js';
 import { AppError } from '../utils/errors.js';
 import { distanceToPolylineMeters } from '../utils/geo.js';
 import { getSystemSettings } from './settingsService.js';
@@ -35,6 +38,15 @@ export async function submitLocationUpdate(
   if (!trip) throw new AppError('Trip not found', 404, 'NOT_FOUND');
   if (trip.state !== 'IN_PROGRESS') {
     throw new AppError('Location updates are only accepted for active trips', 400, 'TRIP_NOT_ACTIVE');
+  }
+  if (trip.liveEndsAt && trip.liveEndsAt.getTime() <= Date.now()) {
+    const { autoCompleteExpiredTrips } = await import('./tripService.js');
+    await autoCompleteExpiredTrips();
+    throw new AppError(
+      'Trip live session ended after 6 hours. Location sharing has stopped.',
+      400,
+      'TRIP_EXPIRED',
+    );
   }
   if (String(trip.driverUserId) !== actor.userId) {
     throw new AppError('Only the assigned driver may submit location updates', 403, 'FORBIDDEN');
@@ -82,7 +94,8 @@ export async function submitLocationUpdate(
 
   const route = await Route.findById(trip.routeId);
   let incident = null;
-  if (route && route.geometry.length >= 2) {
+  const deviationEnabled = false;
+  if (deviationEnabled && route && route.geometry.length >= 2) {
     const distance = distanceToPolylineMeters(
       { lat: input.latitude, lng: input.longitude },
       route.geometry.map((p) => ({ lat: p.lat, lng: p.lng })),
@@ -171,4 +184,81 @@ export function isLocationStale(
 ): boolean {
   if (!lastReceivedAt) return true;
   return (now.getTime() - lastReceivedAt.getTime()) / 1000 > staleSeconds;
+}
+
+/** Student phone GPS — visible to driver on same route trip + student live map. */
+export async function submitStudentLiveLocation(
+  actor: { userId: string; role: string },
+  input: {
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+    tripId?: string;
+  },
+  io?: IoEmitter,
+) {
+  if (actor.role !== 'STUDENT_STAFF') {
+    throw new AppError('Only students can submit student live location', 403, 'FORBIDDEN');
+  }
+  if (input.latitude < -90 || input.latitude > 90 || input.longitude < -180 || input.longitude > 180) {
+    throw new AppError('Invalid coordinates', 400, 'INVALID_COORDINATES');
+  }
+
+  const profile = await StudentStaffProfile.findOne({ userId: actor.userId });
+  if (!profile?.assignedRouteId) {
+    throw new AppError('Register a route/stop on My fees first', 400, 'NO_ROUTE');
+  }
+
+  const trip =
+    (input.tripId
+      ? await Trip.findOne({
+          _id: input.tripId,
+          routeId: profile.assignedRouteId,
+          state: 'IN_PROGRESS',
+        })
+      : null) ||
+    (await Trip.findOne({
+      routeId: profile.assignedRouteId,
+      state: 'IN_PROGRESS',
+    }).sort({ updatedAt: -1 }));
+
+  const user = await User.findById(actor.userId).select('name');
+  const receivedAt = new Date();
+
+  const doc = await StudentLiveLocation.findOneAndUpdate(
+    { userId: actor.userId },
+    {
+      userId: actor.userId,
+      routeId: profile.assignedRouteId,
+      tripId: trip?._id,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      accuracy: input.accuracy,
+      receivedAt,
+      studentName: user?.name || 'Student',
+      stopName: profile.selectedStopName || undefined,
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+
+  const payload = {
+    kind: 'student' as const,
+    userId: String(actor.userId),
+    tripId: trip ? String(trip._id) : null,
+    routeId: String(profile.assignedRouteId),
+    latitude: input.latitude,
+    longitude: input.longitude,
+    accuracy: input.accuracy,
+    receivedAt,
+    studentName: doc.studentName,
+    stopName: doc.stopName,
+  };
+
+  if (trip) {
+    io?.to(`trip:${String(trip._id)}`).emit('location:update', payload);
+    io?.to(`driver:${String(trip.driverUserId)}`).emit('location:update', payload);
+  }
+  io?.to('fleet').emit('location:update', payload);
+
+  return { ok: true as const, location: payload, tripId: trip ? String(trip._id) : null };
 }

@@ -8,6 +8,7 @@ export type RouteAttrs = {
   description?: string;
   geometry: RoutePoint[];
   active: boolean;
+  fare?: number;
 };
 
 const routeSchema = new Schema<RouteAttrs>(
@@ -25,6 +26,7 @@ const routeSchema = new Schema<RouteAttrs>(
       default: [],
     },
     active: { type: Boolean, default: true },
+    fare: { type: Number, min: 0, default: 15000 },
   },
   { timestamps: true },
 );

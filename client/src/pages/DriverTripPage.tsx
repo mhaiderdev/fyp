@@ -1,183 +1,251 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { io } from 'socket.io-client';
+import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '../components/ui/Button';
 import { Notification } from '../components/ui/Notification';
 import { Spinner } from '../components/ui/Spinner';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { useAuth } from '../context/AuthContext';
+import { useDriverTracking } from '../context/DriverTrackingContext';
 import { ApiError } from '../services/apiClient';
 import { transportApi } from '../services/transportApi';
+import { buildTripQrPayload } from '../utils/qrToken';
 
-type LatLng = { lat: number; lng: number };
+type ScanAlert = {
+  id: string;
+  text: string;
+  at: string;
+};
 
-function interpolate(a: LatLng, b: LatLng, t: number): LatLng {
-  return {
-    lat: a.lat + (b.lat - a.lat) * t,
-    lng: a.lng + (b.lng - a.lng) * t,
-  };
+function alertsKey(userId?: string) {
+  return `lgu_driver_scan_alerts:${userId || 'anon'}`;
 }
 
-/** Build denser points along route geometry for a smooth “moving bus” demo. */
-function densifyPath(path: LatLng[], stepsPerSegment = 8): LatLng[] {
-  if (path.length < 2) return path;
-  const out: LatLng[] = [];
-  for (let i = 0; i < path.length - 1; i += 1) {
-    for (let s = 0; s < stepsPerSegment; s += 1) {
-      out.push(interpolate(path[i], path[i + 1], s / stepsPerSegment));
-    }
+function loadStoredAlerts(userId?: string): ScanAlert[] {
+  try {
+    const raw = sessionStorage.getItem(alertsKey(userId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as ScanAlert[];
+    return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+  } catch {
+    return [];
   }
-  out.push(path[path.length - 1]);
-  return out;
+}
+
+function saveStoredAlerts(userId: string | undefined, alerts: ScanAlert[]) {
+  try {
+    sessionStorage.setItem(alertsKey(userId), JSON.stringify(alerts.slice(0, 20)));
+  } catch {
+    // ignore
+  }
 }
 
 export function DriverTripPage() {
+  const auth = useAuth();
+  const tracking = useDriverTracking();
   const [trips, setTrips] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [gpsStatus, setGpsStatus] = useState('idle');
-  const [lastSent, setLastSent] = useState<string | null>(null);
-  const [simulating, setSimulating] = useState(false);
-  const watchRef = useRef<number | null>(null);
-  const simRef = useRef<number | null>(null);
-  const activeTripId = trips.find((t) => t.state === 'IN_PROGRESS')?._id as string | undefined;
+  const [boardings, setBoardings] = useState<any[]>([]);
+  const [scanAlerts, setScanAlerts] = useState<ScanAlert[]>([]);
+  const [starting, setStarting] = useState(false);
+  const myTripIds = useRef(new Set<string>());
+
+  useEffect(() => {
+    setScanAlerts(loadStoredAlerts(auth.user?.id));
+  }, [auth.user?.id]);
 
   async function load() {
     try {
-      setTrips((await transportApi.trips()).trips);
+      const data = await transportApi.trips();
+      setTrips(data.trips);
+      const mine = new Set<string>();
+      for (const t of data.trips) {
+        if (t.state === 'SCHEDULED' || t.state === 'IN_PROGRESS') mine.add(String(t._id));
+      }
+      myTripIds.current = mine;
+      // Only boardings for THIS driver's live/scheduled trip — never another bus on same route.
+      const live =
+        data.trips.find((t: any) => t.state === 'IN_PROGRESS') ||
+        data.trips.find((t: any) => t.state === 'SCHEDULED');
+      if (live?._id) {
+        try {
+          setBoardings((await transportApi.boardingTrip(live._id)).records);
+        } catch {
+          setBoardings([]);
+        }
+      } else {
+        setBoardings([]);
+      }
       setError(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load assigned trips');
     }
   }
 
-  useEffect(() => {
-    void load();
-  }, []);
-
-  useEffect(() => {
-    if (!activeTripId || simulating) {
-      if (watchRef.current != null) {
-        navigator.geolocation.clearWatch(watchRef.current);
-        watchRef.current = null;
-      }
-      if (!activeTripId) setGpsStatus('idle');
-      return;
-    }
-
-    if (!navigator.geolocation) {
-      setGpsStatus('unsupported');
-      return;
-    }
-
-    setGpsStatus('requesting');
-    watchRef.current = navigator.geolocation.watchPosition(
-      (pos) => {
-        setGpsStatus('tracking');
-        void transportApi
-          .postLocation({
-            tripId: activeTripId,
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude,
-            accuracy: pos.coords.accuracy,
-            speed: pos.coords.speed ?? undefined,
-            heading: pos.coords.heading ?? undefined,
-            capturedAt: new Date(pos.timestamp).toISOString(),
-          })
-          .then(() => setLastSent(new Date().toLocaleTimeString()))
-          .catch((err) => setError(err instanceof ApiError ? err.message : 'Location upload failed'));
-      },
-      (err) => {
-        setGpsStatus('denied');
-        setError(
-          `${err.message || 'Location permission denied'}. Phone GPS needs HTTPS (or localhost). Open the app via an HTTPS tunnel or deployed URL, then Allow location.`,
-        );
-      },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
-    );
-
-    return () => {
-      if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current);
+  function pushAlert(text: string) {
+    const next: ScanAlert = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      text,
+      at: new Date().toLocaleTimeString(),
     };
-  }, [activeTripId, simulating]);
-
-  useEffect(() => {
-    return () => {
-      if (simRef.current != null) window.clearInterval(simRef.current);
-    };
-  }, []);
-
-  async function startSimulation(tripId: string) {
-    try {
-      setError(null);
-      const detail = await transportApi.trip(tripId);
-      const geometry: LatLng[] = (detail.trip.routeId?.geometry || []).map(
-        (p: { lat: number; lng: number }) => ({ lat: p.lat, lng: p.lng }),
-      );
-
-      const fallback: LatLng[] = [
-        { lat: 31.466352, lng: 74.443526 },
-        { lat: 31.469434, lng: 74.447457 },
-        { lat: 31.475728, lng: 74.445884 },
-        { lat: 31.469877, lng: 74.437684 },
-      ];
-
-      const path = densifyPath(geometry.length >= 2 ? geometry : fallback, 10);
-      let index = 0;
-      setSimulating(true);
-      setGpsStatus('simulating');
-
-      if (simRef.current != null) window.clearInterval(simRef.current);
-
-      // Backend throttles uploads (~5s). Send a bit slower than that for reliable LIVE updates.
-      simRef.current = window.setInterval(() => {
-        const point = path[index % path.length];
-        index += 1;
-        void transportApi
-          .postLocation({
-            tripId,
-            latitude: point.lat,
-            longitude: point.lng,
-            accuracy: 12,
-            speed: 8,
-            capturedAt: new Date().toISOString(),
-          })
-          .then(() => setLastSent(new Date().toLocaleTimeString()))
-          .catch((err) =>
-            setError(err instanceof ApiError ? err.message : 'Simulation upload failed'),
-          );
-      }, 6000);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not start simulation');
-      setSimulating(false);
-    }
+    setScanAlerts((prev) => {
+      const merged = [next, ...prev].slice(0, 20);
+      saveStoredAlerts(auth.user?.id, merged);
+      return merged;
+    });
   }
 
-  function stopSimulation() {
-    if (simRef.current != null) {
-      window.clearInterval(simRef.current);
-      simRef.current = null;
+  useEffect(() => {
+    void load();
+    const poll = window.setInterval(() => void load(), 4000);
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    const socket = io(socketUrl, { withCredentials: true, path: '/socket.io' });
+
+    socket.on('connect', () => {
+      // Re-subscribe to each assigned trip after reconnect.
+      void transportApi.trips().then((data) => {
+        for (const t of data.trips) {
+          if (t.state === 'SCHEDULED' || t.state === 'IN_PROGRESS') {
+            socket.emit('subscribe:trip', t._id);
+          }
+        }
+      });
+    });
+
+    socket.on(
+      'boarding:accepted',
+      (payload: {
+        tripId?: string;
+        studentName?: string;
+        rollNumber?: string;
+        alreadyBoarded?: boolean;
+        scanCount?: number;
+        lastScanAt?: string;
+      }) => {
+        // Ignore scans for other drivers' trips (same route / shared browser).
+        if (payload.tripId && myTripIds.current.size && !myTripIds.current.has(String(payload.tripId))) {
+          return;
+        }
+        const when = payload.lastScanAt
+          ? new Date(payload.lastScanAt).toLocaleTimeString()
+          : new Date().toLocaleTimeString();
+        const who = `${payload.studentName || 'A student'}${
+          payload.rollNumber ? ` (${payload.rollNumber})` : ''
+        }`;
+        const text = payload.alreadyBoarded
+          ? `${who} re-scanned QR · check-in #${payload.scanCount || '?'} · ${when}`
+          : `${who} boarded · ${when}`;
+        pushAlert(text);
+        void load();
+      },
+    );
+    socket.on('trip:completed', (payload: { tripId?: string; reason?: string }) => {
+      if (payload.reason === 'auto_6h') {
+        setError('Trip auto-ended after 6 hours. Location sharing stopped.');
+      }
+      tracking.stopTracking();
+      void load();
+    });
+    return () => {
+      window.clearInterval(poll);
+      socket.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function startTripFlow(tripId?: string) {
+    setStarting(true);
+    setError(null);
+    tracking.clearError();
+    try {
+      let liveId = tripId;
+      if (tripId) {
+        const started = await transportApi.startTrip(tripId);
+        liveId = (started as { trip?: { _id?: string } })?.trip?._id || tripId;
+      } else {
+        const started = await transportApi.startDriverSession();
+        liveId = (started as { trip?: { _id?: string }; _id?: string })?.trip?._id
+          || (started as { _id?: string })?._id;
+      }
+      await load();
+      const active = liveId || trips.find((t) => t.state === 'IN_PROGRESS')?._id;
+      const refreshed = await transportApi.trips();
+      const inProgress = refreshed.trips.find((t: any) => t.state === 'IN_PROGRESS');
+      const id = String(active || inProgress?._id || '');
+      if (!id) {
+        setError('Trip did not start. Ask Admin to schedule a trip for your bus first.');
+        return;
+      }
+      tracking.startRealGps(id);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not start trip');
+    } finally {
+      setStarting(false);
     }
-    setSimulating(false);
-    setGpsStatus(activeTripId ? 'idle' : 'idle');
   }
 
   if (!trips) return <Spinner />;
+
+  const displayError = error || tracking.error;
+  const latestAlert = scanAlerts[0];
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-3xl">My assigned trips</h2>
         <p className="mt-2 text-[var(--color-muted)]">
-          Start a trip, then use <strong>Simulate movement</strong> to move the bus on the Live map
-          (best for PC testing). Real GPS also works if you allow location. Status: {gpsStatus}
-          {lastSent ? ` · last sent ${lastSent}` : ''}
+          You start the trip (admin only creates it). GPS shares for up to <strong>6 hours</strong>, then the trip auto-ends.
+          Status: {tracking.status}
+          {tracking.lastSent ? ` · last sent ${tracking.lastSent}` : ''}
         </p>
+      </div>
+
+      {auth.user?.status === 'PENDING' ? (
+        <Notification
+          tone="info"
+          title="Waiting for route assignment"
+          message="Admin has not assigned a route/trip yet. Start trip works after Admin schedules a trip for your bus."
+        />
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={starting} onClick={() => void startTripFlow()}>
+          {starting ? 'Starting…' : 'Start trip'}
+        </Button>
+        <Link to="/live">
+          <Button variant="secondary">Open live map</Button>
+        </Link>
+        {tracking.activeTripId ? (
+          <Button variant="secondary" onClick={() => tracking.stopTracking()}>
+            Stop GPS sharing
+          </Button>
+        ) : null}
       </div>
 
       <Notification
         tone="info"
-        title="How to demo live tracking"
-        message="1) Start trip here  2) Click Simulate movement  3) In another browser/incognito open Live map as student/manager and watch the bus marker move."
+        title="How live tracking works"
+        message="1) Admin creates your trip  2) You tap Start trip (real GPS)  3) Students scan QR (first + re-scan both notify you)  4) Trip auto-ends after 6 hours."
       />
 
-      {error ? <Notification tone="error" title="Notice" message={error} /> : null}
+      {latestAlert ? (
+        <Notification tone="success" title="Latest student scan" message={latestAlert.text} />
+      ) : null}
+      {displayError ? <Notification tone="error" title="Notice" message={displayError} /> : null}
+
+      {scanAlerts.length > 1 ? (
+        <div className="rounded-xl border bg-white p-4">
+          <h3 className="text-sm font-semibold">Recent scan alerts (kept on refresh)</h3>
+          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm text-[var(--color-muted)]">
+            {scanAlerts.map((a) => (
+              <li key={a.id}>
+                <span className="font-medium text-[var(--color-ink)]">{a.at}</span> — {a.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="space-y-4">
         {trips.map((trip) => (
@@ -186,69 +254,98 @@ export function DriverTripPage() {
               <div>
                 <h3 className="text-xl">{trip.code}</h3>
                 <p className="text-sm text-[var(--color-muted)]">
-                  {trip.routeId?.name || 'Route'} · Bus {trip.busId?.code || '—'}
+                  {trip.routeId?.name || 'Route'} · Bus {trip.busId?.registrationNumber || trip.busId?.code || '—'}
                 </p>
               </div>
               <StatusBadge label={trip.state} tone="info" />
             </div>
+            <p className="mt-3 text-sm">
+              Pick: {new Date(trip.scheduledDepartureAt).toLocaleString()}
+              <br />
+              Drop-off: {new Date(trip.dropoffDepartureAt || trip.scheduledArrivalAt).toLocaleString()}
+              {trip.liveEndsAt ? (
+                <>
+                  <br />
+                  Live session ends: {new Date(trip.liveEndsAt).toLocaleString()} (6-hour limit)
+                </>
+              ) : null}
+            </p>
+            {trip.boardingQrToken ? (
+              <div className="mt-3 inline-flex flex-col items-center gap-2 rounded-lg border p-3">
+                <QRCodeSVG value={buildTripQrPayload(trip.boardingQrToken)} size={160} level="M" includeMargin />
+                <span className="text-xs text-[var(--color-muted)]">Students scan this QR to board (same QR every time)</span>
+                <code className="max-w-xs break-all text-[10px] text-[var(--color-muted)]">
+                  {buildTripQrPayload(trip.boardingQrToken)}
+                </code>
+              </div>
+            ) : null}
             <div className="mt-4 flex flex-wrap gap-2">
               {trip.state === 'SCHEDULED' ? (
-                <Button
-                  onClick={() =>
-                    void transportApi.startTrip(trip._id).then(load).catch((e) => setError(e.message))
-                  }
-                >
-                  Start trip
+                <Button disabled={starting} onClick={() => void startTripFlow(trip._id)}>
+                  Start this trip
                 </Button>
               ) : null}
 
-              {trip.state === 'IN_PROGRESS' && !simulating ? (
-                <Button onClick={() => void startSimulation(trip._id)}>Simulate movement</Button>
+              {trip.state === 'IN_PROGRESS' && !tracking.simulating ? (
+                <>
+                  <Button onClick={() => tracking.startRealGps(trip._id)}>Share current GPS</Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => void tracking.startSimulationFromCurrentLocation(trip._id)}
+                  >
+                    Simulate near my location
+                  </Button>
+                </>
               ) : null}
 
-              {trip.state === 'IN_PROGRESS' && simulating ? (
-                <Button variant="secondary" onClick={stopSimulation}>
-                  Stop simulation
-                </Button>
-              ) : null}
-
-              {trip.state === 'IN_PROGRESS' ? (
+              {trip.state === 'IN_PROGRESS' && tracking.simulating ? (
                 <Button
                   variant="secondary"
                   onClick={() => {
-                    stopSimulation();
-                    void transportApi
-                      .completeTrip(trip._id)
-                      .then(load)
-                      .catch((e) => setError(e.message));
+                    tracking.stopTracking();
+                    tracking.startRealGps(trip._id);
                   }}
                 >
-                  Complete trip
+                  Stop simulation · use GPS
                 </Button>
               ) : null}
 
-              {trip.state === 'IN_PROGRESS' ? (
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    void transportApi
-                      .checklist(trip._id, {
-                        passengerCountReviewed: true,
-                        safetyChecksCompleted: true,
-                        departureAuthorized: true,
-                      })
-                      .then(load)
-                      .catch((e) => setError(e.message))
-                  }
-                >
-                  Confirm departure checklist
-                </Button>
+              {trip.state === 'IN_PROGRESS' && trip.liveEndsAt ? (
+                <p className="w-full text-sm text-[var(--color-muted)]">
+                  Auto-ends at {new Date(trip.liveEndsAt).toLocaleString()} (no manual end)
+                </p>
+              ) : null}
+              {trip.state === 'COMPLETED' ? (
+                <p className="w-full text-sm text-emerald-700">Trip ended automatically — still visible for history.</p>
               ) : null}
             </div>
+            {(trip.state === 'IN_PROGRESS' || trip.state === 'SCHEDULED') && boardings.length ? (
+              <ul className="mt-4 space-y-2 text-sm">
+                {boardings.map((b) => (
+                  <li key={b._id} className="rounded-md border bg-slate-50 px-3 py-2">
+                    <span className="font-medium">
+                      {b.passengerUserId?.name || b.passengerUserId}
+                    </span>{' '}
+                    <StatusBadge label={b.status} tone={b.status === 'ACCEPTED' ? 'success' : 'neutral'} />
+                    <span className="mt-1 block text-xs text-[var(--color-muted)]">
+                      First onboard: {b.boardedAt ? new Date(b.boardedAt).toLocaleString() : '—'}
+                      {' · '}
+                      Last scan: {b.lastScanAt ? new Date(b.lastScanAt).toLocaleString() : (b.boardedAt ? new Date(b.boardedAt).toLocaleString() : '—')}
+                      {' · '}
+                      Scans: {b.scanCount || 1}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </article>
         ))}
         {trips.length === 0 ? (
-          <Notification tone="info" title="No assignments" message="You have no trips assigned yet." />
+          <Notification
+            tone="info"
+            title="No assignments"
+            message="Ask Admin to schedule a trip for your registered bus plate, then tap Start trip."
+          />
         ) : null}
       </div>
     </div>

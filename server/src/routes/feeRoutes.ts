@@ -10,9 +10,16 @@ import {
   verifyBoarding,
 } from '../services/boardingService.js';
 import { BoardingRecord } from '../models/BoardingRecord.js';
+import {
+  applyBoardingCard,
+  markPassIssued,
+  renewBoardingChallan,
+  studentBoardingPass,
+  studentScanTripQr,
+} from '../services/campusService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-export function createFeeRoutes(_env: EnvConfig, auth: AuthMiddleware): Router {
+export function createFeeRoutes(env: EnvConfig, auth: AuthMiddleware): Router {
   const router = Router();
   const guard = [auth.requireAuth, auth.requireActiveUser] as const;
 
@@ -125,7 +132,7 @@ export function createFeeRoutes(_env: EnvConfig, auth: AuthMiddleware): Router {
     asyncHandler(async (req, res) => {
       const records = await BoardingRecord.find({ tripId: req.params.tripId })
         .populate('passengerUserId', 'name email universityId')
-        .sort({ boardedAt: -1 });
+        .sort({ lastScanAt: -1, boardedAt: -1 });
       res.json({ records });
     }),
   );
@@ -139,6 +146,85 @@ export function createFeeRoutes(_env: EnvConfig, auth: AuthMiddleware): Router {
       const body = z.object({ reason: z.string().min(3).max(500) }).parse(req.body);
       const record = await correctBoarding({ userId: req.auth!.userId }, req.params.id, body.reason, req.ip);
       res.json({ record });
+    }),
+  );
+
+  router.get(
+    '/boarding/card',
+    ...guard,
+    auth.requirePermission('boarding:own_history', 'fees:own_view'),
+    asyncHandler(async (req, res) => {
+      const data = await studentBoardingPass(req.auth!.userId);
+      res.json(data);
+    }),
+  );
+
+  router.post(
+    '/boarding/apply',
+    ...guard,
+    auth.requireCsrf,
+    auth.requirePermission('boarding:own_history', 'fees:own_view'),
+    asyncHandler(async (req, res) => {
+      const body = z
+        .object({
+          fullName: z.string().min(2).max(120),
+          guardianName: z.string().min(2).max(120),
+          guardianAddress: z.string().min(5).max(300),
+          studentAddress: z.string().min(5).max(300),
+          studentPhone: z.string().min(10).max(30),
+          guardianPhone: z.string().min(10).max(30),
+          rollNumber: z.string().min(2).max(64),
+          routeId: z.string().min(1),
+          selectedStopName: z.string().min(1).max(120).optional(),
+        })
+        .parse(req.body);
+      const result = await applyBoardingCard(req.auth!.userId, body);
+      res.status(201).json(result);
+    }),
+  );
+
+  router.post(
+    '/boarding/pass',
+    ...guard,
+    auth.requireCsrf,
+    auth.requirePermission('boarding:own_history', 'fees:own_view'),
+    asyncHandler(async (req, res) => {
+      const data = await markPassIssued(req.auth!.userId);
+      res.json(data);
+    }),
+  );
+
+  /** Next-month challan from saved profile — student does not re-enter details. */
+  router.post(
+    '/boarding/challan/next',
+    ...guard,
+    auth.requireCsrf,
+    auth.requirePermission('boarding:own_history', 'fees:own_view'),
+    asyncHandler(async (req, res) => {
+      const data = await renewBoardingChallan(req.auth!.userId);
+      res.status(201).json(data);
+    }),
+  );
+
+  router.post(
+    '/boarding/scan-qr',
+    ...guard,
+    auth.requireCsrf,
+    auth.requirePermission('boarding:own_history', 'fees:own_view'),
+    asyncHandler(async (req, res) => {
+      const body = z
+        .object({
+          token: z.string().min(6),
+          latitude: z.number().optional(),
+          longitude: z.number().optional(),
+        })
+        .parse(req.body);
+      const coords =
+        typeof body.latitude === 'number' && typeof body.longitude === 'number'
+          ? { latitude: body.latitude, longitude: body.longitude }
+          : undefined;
+      const result = await studentScanTripQr(env, req.auth!, body.token, coords);
+      res.json(result);
     }),
   );
 

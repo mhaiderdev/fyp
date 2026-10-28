@@ -26,4 +26,6 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   feeEligibleStatuses: ['PAID', 'WAIVED'] as string[],
   locationMinIntervalSeconds: 5,
   timezoneDisplay: 'Asia/Karachi',
+  /** Default ON — every QR scan auto-messages guardian. Admin may turn OFF manually. */
+  guardianWhatsAppAutoSend: true,
 };

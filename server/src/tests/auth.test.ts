@@ -25,6 +25,8 @@ const env: EnvConfig = {
   AUTH_TOKEN_TTL_SECONDS: 3600,
   LOGIN_RATE_LIMIT_WINDOW_MS: 60_000,
   LOGIN_RATE_LIMIT_MAX: 1000,
+  WHATSAPP_WEB_ENABLED: false,
+  WHATSAPP_WEBHOOK_URL: '',
 };
 
 function createTestApp() {
