@@ -948,47 +948,58 @@ export async function studentScanTripQr(
   const systemSettings = await getSystemSettings();
   const autoSendOn = systemSettings.guardianWhatsAppAutoSend !== false;
 
+  const waInput = {
+    guardianPhone: profile.guardianPhone || '',
+    studentName: user.name,
+    studentLocationText,
+    driverLocationText,
+    trackingUrl,
+    busCode: bus?.registrationNumber || bus?.code,
+    alreadyBoarded,
+  };
+  const fallbackMessage = buildGuardianMessage(waInput);
+  const fallbackWaUrl = buildGuardianWaUrl(waInput.guardianPhone, fallbackMessage);
+  const fallbackPhone = toWhatsAppDigits(waInput.guardianPhone) || null;
+
   let whatsapp: WhatsAppSendResult = {
     sent: false,
-    mode: 'logged',
-    detail: 'Guardian WhatsApp auto-send is OFF (Admin Settings).',
-    waUrl: null,
-    guardianPhoneE164: null,
-    message: '',
+    mode: 'wa_me',
+    detail: autoSendOn
+      ? 'Guardian WhatsApp ready — opening chat with locations.'
+      : 'Guardian WhatsApp auto-send is OFF (Admin Settings). Use the Send button to alert the guardian.',
+    waUrl: fallbackWaUrl,
+    guardianPhoneE164: fallbackPhone,
+    message: fallbackMessage,
   };
 
-  if (autoSendOn) {
+  if (autoSendOn && waInput.guardianPhone) {
     // Keep gateway warm so every scan can deliver without student tapping Send.
     if (env.WHATSAPP_WEB_ENABLED) {
       const { startWhatsAppWebGateway } = await import('./whatsappWebGateway.js');
       void startWhatsAppWebGateway();
     }
-    const waInput = {
-      guardianPhone: profile.guardianPhone || '',
-      studentName: user.name,
-      studentLocationText,
-      driverLocationText,
-      trackingUrl,
-      busCode: bus?.registrationNumber || bus?.code,
-      alreadyBoarded,
-    };
     // Never block boarding verify on a slow WhatsApp path (re-scan must return fast).
     whatsapp = await Promise.race([
       sendGuardianWhatsApp(env, waInput),
       new Promise<WhatsAppSendResult>((resolve) => {
         setTimeout(() => {
-          const message = buildGuardianMessage(waInput);
           resolve({
             sent: false,
             mode: 'wa_me',
-            detail: 'WhatsApp send is taking too long — boarding still verified. Driver was notified.',
-            waUrl: buildGuardianWaUrl(waInput.guardianPhone, message),
-            guardianPhoneE164: toWhatsAppDigits(waInput.guardianPhone) || null,
-            message,
+            detail:
+              'WhatsApp send is taking too long — boarding still verified. Open WhatsApp to alert guardian.',
+            waUrl: fallbackWaUrl,
+            guardianPhoneE164: fallbackPhone,
+            message: fallbackMessage,
           });
         }, 9000);
       }),
     ]);
+    // Always keep wa.me fallback so the student phone can still deliver the alert
+    // when the university WhatsApp session is not linked yet.
+    if (!whatsapp.sent && !whatsapp.waUrl) {
+      whatsapp = { ...whatsapp, waUrl: fallbackWaUrl, message: whatsapp.message || fallbackMessage };
+    }
   }
 
   if (profile.guardianPhone) {

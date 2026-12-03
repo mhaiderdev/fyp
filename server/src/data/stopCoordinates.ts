@@ -95,7 +95,6 @@ const LANDMARKS: Record<string, LatLng> = {
   'paragon city': { latitude: 31.52, longitude: 74.43 },
   'green city': { latitude: 31.525, longitude: 74.435 },
   'bayo wala': { latitude: 31.5, longitude: 74.425 },
-  'askari-i': { latitude: 31.52, longitude: 74.375 },
   'ghousia colony': { latitude: 31.53, longitude: 74.38 },
   'bahar shah road': { latitude: 31.55, longitude: 74.4 },
   'sutar mill': { latitude: 31.54, longitude: 74.405 },

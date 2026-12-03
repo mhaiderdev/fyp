@@ -8,6 +8,7 @@ import { createAuthMiddleware } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createAnalyticsRoutes } from './routes/analyticsRoutes.js';
 import { createAuthRoutes } from './routes/authRoutes.js';
+import { createEmergencyRoutes } from './routes/emergencyRoutes.js';
 import { createFeeRoutes } from './routes/feeRoutes.js';
 import { createHealthRoutes } from './routes/healthRoutes.js';
 import { createNotificationRoutes } from './routes/notificationRoutes.js';
@@ -59,6 +60,7 @@ export function createApp(env: EnvConfig) {
   app.use('/api', createHealthRoutes(env));
   app.use('/api/auth', createAuthRoutes(env, auth));
   app.use('/api/transport', createTransportRoutes(env, auth));
+  app.use('/api/transport', createEmergencyRoutes(env, auth));
   app.use(
     '/api/tracking',
     createTrackingRoutes(env, auth, () => getSocketServer()),

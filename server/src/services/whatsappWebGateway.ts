@@ -19,6 +19,7 @@ let lastQrDataUrl: string | null = null;
 let lastError: string | null = null;
 let starting = false;
 let restartTimer: NodeJS.Timeout | null = null;
+let lastQrLogAt = 0;
 
 const authDir = path.resolve(process.cwd(), 'data', 'whatsapp-auth');
 
@@ -33,6 +34,7 @@ function scheduleRestart(delayMs = 2500) {
 /** Link one university WhatsApp once (scan QR) — then server can auto-message guardians. */
 export async function startWhatsAppWebGateway() {
   if (starting) return;
+  if (status === 'ready' && sock) return;
   starting = true;
   status = 'starting';
   lastError = null;
@@ -62,7 +64,14 @@ export async function startWhatsAppWebGateway() {
           .then((url: string) => {
             lastQrDataUrl = url;
             status = 'qr';
-            console.info('[whatsapp-web] Scan QR in Admin → Settings to link auto-alerts');
+            // Avoid flooding the terminal — Baileys refreshes QR often while waiting.
+            const now = Date.now();
+            if (now - lastQrLogAt > 120_000) {
+              lastQrLogAt = now;
+              console.info(
+                '[whatsapp-web] Waiting for link — open Admin → Settings and scan the WhatsApp QR (logged at most every 2 min)',
+              );
+            }
           })
           .catch((err: unknown) => {
             lastError = err instanceof Error ? err.message : 'QR encode failed';
@@ -73,6 +82,7 @@ export async function startWhatsAppWebGateway() {
         status = 'ready';
         lastQrDataUrl = null;
         lastError = null;
+        lastQrLogAt = 0;
         console.info('[whatsapp-web] connected — guardian alerts will auto-send');
       }
 
@@ -90,6 +100,7 @@ export async function startWhatsAppWebGateway() {
           } catch {
             // ignore
           }
+          scheduleRestart(2000);
         } else {
           lastError = 'WhatsApp disconnected — reconnecting…';
           scheduleRestart(3000);

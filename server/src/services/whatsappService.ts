@@ -154,17 +154,18 @@ export async function sendGuardianWhatsApp(
     return {
       sent: false,
       mode: 'wa_me',
-      detail: `${web.detail}. Admin: open Settings and scan the WhatsApp QR once to enable auto-send.`,
+      detail: `${web.detail}. Opening WhatsApp on this device as fallback — or Admin can scan Settings QR once for true auto-send.`,
       waUrl,
       guardianPhoneE164: to,
       message,
     };
   }
 
+  // 4) No server sender configured — still return wa.me so the student device can alert the parent.
   return {
     sent: false,
     mode: 'wa_me',
-    detail: 'WhatsApp auto-send is not configured. Enable WHATSAPP_WEB_ENABLED or Cloud API.',
+    detail: 'Open WhatsApp to send boarding locations to the guardian.',
     waUrl,
     guardianPhoneE164: to,
     message,

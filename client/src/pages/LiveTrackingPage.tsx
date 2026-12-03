@@ -38,6 +38,7 @@ export function LiveTrackingPage() {
   const [gpsHint, setGpsHint] = useState<string | null>(null);
   const [socketState, setSocketState] = useState('connecting');
   const [lastPush, setLastPush] = useState<string | null>(null);
+  const [emergencies, setEmergencies] = useState<any[]>([]);
   const activeTripIdRef = useRef<string | null>(null);
   const watchRef = useRef<number | null>(null);
 
@@ -51,6 +52,14 @@ export function LiveTrackingPage() {
       setMyStop(data.myStop || null);
       setStaleThreshold(data.staleThresholdSeconds);
       activeTripIdRef.current = data.trips[0]?.id || null;
+      if (isStudent || auth.user?.role === 'SYSTEM_ADMIN') {
+        try {
+          const emg = await transportApi.emergencies();
+          setEmergencies(emg.emergencies || []);
+        } catch {
+          setEmergencies([]);
+        }
+      }
       setError(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load live tracking');
@@ -204,6 +213,21 @@ export function LiveTrackingPage() {
           {lastPush ? ` · last push ${lastPush}` : ''}. Stale after {staleThreshold}s.
         </p>
       </div>
+
+      {emergencies
+        .filter((e) => ['APPROVED', 'ACKNOWLEDGED', 'ACTIVE'].includes(e.state))
+        .slice(0, 3)
+        .map((e) => (
+          <Notification
+            key={e._id}
+            tone="info"
+            title={`Emergency ${e.code} · backup bus`}
+            message={
+              e.studentAlertMessage ||
+              `Regular bus unavailable (${String(e.reason || '').replaceAll('_', ' ')}). Track the backup bus on this map.`
+            }
+          />
+        ))}
 
       <LiveMap markers={mapMarkers} path={routePath} />
 

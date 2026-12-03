@@ -35,6 +35,10 @@ export function createAuthRoutes(env: EnvConfig, auth: AuthMiddleware): Router {
     void controller.login(req, res, next);
   });
 
+  router.post('/reset-password', loginLimiter, (req, res, next) => {
+    void controller.resetPassword(req, res, next);
+  });
+
   router.post('/logout', auth.optionalAuth, auth.requireCsrf, (req, res, next) => {
     void controller.logout(req, res, next);
   });
@@ -83,6 +87,17 @@ export function createAuthRoutes(env: EnvConfig, auth: AuthMiddleware): Router {
     auth.requirePermission('users:manage'),
     (req, res, next) => {
       void controller.updateRole(req, res, next);
+    },
+  );
+
+  router.delete(
+    '/users/:id',
+    auth.requireAuth,
+    auth.requireActiveUser,
+    auth.requireCsrf,
+    auth.requirePermission('users:manage', 'users:manage_limited'),
+    (req, res, next) => {
+      void controller.deleteUser(req, res, next);
     },
   );
 

@@ -10,6 +10,9 @@ type ModalProps = {
   confirmLabel?: string;
   onConfirm?: () => void;
   danger?: boolean;
+  /** When false, only title + children render (use for forms with their own actions). */
+  showActions?: boolean;
+  panelClassName?: string;
 };
 
 export function Modal({
@@ -20,6 +23,8 @@ export function Modal({
   confirmLabel,
   onConfirm,
   danger = false,
+  showActions = true,
+  panelClassName,
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -43,23 +48,28 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl"
+        className={
+          panelClassName ||
+          'w-full max-w-lg rounded-xl bg-white p-5 shadow-xl'
+        }
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="modal-title" className="text-xl text-[var(--color-ink)]">
           {title}
         </h2>
         <div className="mt-3 text-sm text-[var(--color-muted)]">{children}</div>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          {onConfirm && confirmLabel ? (
-            <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
-              {confirmLabel}
+        {showActions ? (
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
             </Button>
-          ) : null}
-        </div>
+            {onConfirm && confirmLabel ? (
+              <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
+                {confirmLabel}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

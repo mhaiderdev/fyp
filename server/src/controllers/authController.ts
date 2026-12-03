@@ -6,6 +6,7 @@ import {
   loginSchema,
   registerDriverSchema,
   registerStudentSchema,
+  resetPasswordSchema,
   updateUserRoleSchema,
   updateUserStatusSchema,
 } from '../validators/authValidators.js';
@@ -85,6 +86,28 @@ export function createAuthController(authService: AuthService, userService: User
           },
           permissions: ROLE_PERMISSIONS[user.role],
           csrfToken,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    async resetPassword(req: Request, res: Response, next: NextFunction) {
+      try {
+        const input = resetPasswordSchema.parse(req.body);
+        const result = await authService.resetPassword(
+          {
+            email: input.email,
+            cnic: input.cnic,
+            password: input.password,
+          },
+          clientIp(req),
+        );
+        res.json({
+          ok: true,
+          message: 'Password updated. You can sign in with your new password.',
+          email: result.email,
+          role: result.role,
         });
       } catch (error) {
         next(error);
@@ -231,6 +254,24 @@ export function createAuthController(authService: AuthService, userService: User
             name: user.name,
           },
         });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    async deleteUser(req: Request, res: Response, next: NextFunction) {
+      try {
+        if (!req.auth) {
+          throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
+        }
+
+        const result = await userService.deleteUser(
+          { userId: req.auth.userId, role: req.auth.role },
+          req.params.id,
+          clientIp(req),
+        );
+
+        res.json(result);
       } catch (error) {
         next(error);
       }

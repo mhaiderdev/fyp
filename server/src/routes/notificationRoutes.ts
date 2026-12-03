@@ -69,7 +69,8 @@ export function createNotificationRoutes(_env: EnvConfig, auth: AuthMiddleware):
       res.json({
         ...result,
         llmConfigured: false,
-        note: 'Answers use role-scoped live MongoDB data and approved FAQ. No external LLM required.',
+        note:
+          'Hybrid RAG assistant: TF-IDF cosine retrieval over approved campus-bus docs (ML service) plus role-scoped live MongoDB answers. No external LLM required.',
       });
     }),
   );

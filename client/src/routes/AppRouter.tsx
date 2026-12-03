@@ -4,6 +4,7 @@ import { AppLayout } from '../layouts/AppLayout';
 import { AnalyticsPage } from '../pages/AnalyticsPage';
 import { BusesPage } from '../pages/BusesPage';
 import { DriverTripPage } from '../pages/DriverTripPage';
+import { EmergencyPage } from '../pages/EmergencyPage';
 import { BoardingGoPage, BoardingPage } from '../pages/BoardingPage';
 import {
   ChatbotPage,
@@ -52,6 +53,7 @@ export function AppRouter() {
           <Route path="routes" element={<ProtectedRoute roles={['SYSTEM_ADMIN']}><RoutesPage /></ProtectedRoute>} />
           <Route path="drivers" element={<ProtectedRoute roles={['SYSTEM_ADMIN']}><DriversPage /></ProtectedRoute>} />
           <Route path="trips" element={<ProtectedRoute roles={['SYSTEM_ADMIN']}><TripsPage /></ProtectedRoute>} />
+          <Route path="emergency" element={<ProtectedRoute roles={['SYSTEM_ADMIN']}><EmergencyPage /></ProtectedRoute>} />
           <Route path="trips/:id" element={<ProtectedRoute><TripDetailPage /></ProtectedRoute>} />
           <Route path="my-trips" element={<ProtectedRoute roles={['DRIVER']}><DriverTripPage /></ProtectedRoute>} />
           <Route path="live" element={<ProtectedRoute><LiveTrackingPage /></ProtectedRoute>} />

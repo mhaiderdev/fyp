@@ -8,34 +8,16 @@ import { Trip } from '../models/Trip.js';
 import { User } from '../models/User.js';
 import { loadEnv } from '../config/env.js';
 import { createEtaService } from './etaService.js';
+import { retrieveRagChunks, synthesizeRagAnswer } from './ragService.js';
 
-type ChatSource = { title: string; excerpt: string };
+type ChatSource = { title: string; excerpt: string; score?: number };
 type ChatAuth = { userId: string; role: string };
-type ChatResult = { answer: string; sources: ChatSource[]; mode: 'faq' | 'live' | 'none' };
-
-const FAQ: Array<{ id: string; keywords: string[]; title: string; answer: string }> = [
-  {
-    id: 'tracking',
-    keywords: ['track', 'live tracking', 'live map', 'gps', 'map help'],
-    title: 'How live tracking works',
-    answer:
-      'Open Live Tracking while signed in. The bus appears when the assigned driver has started the trip and is sharing GPS from My trips. Students only see buses on their registered route.',
-  },
-  {
-    id: 'boarding',
-    keywords: ['boarding', 'qr', 'scan', 'boarding pass', 'how does boarding'],
-    title: 'How boarding QR works',
-    answer:
-      'Drivers show the trip QR on My trips. Students open Boarding, scan or paste the QR, and the server verifies eligibility. The first accepted scan counts one seat; re-scans notify the driver again without adding seats.',
-  },
-  {
-    id: 'fees-help',
-    keywords: ['how pay', 'how to pay', 'challan help', 'voucher help', 'payment help'],
-    title: 'How fees work',
-    answer:
-      'Students apply and pay via My fees (voucher/challan). Admin marks the challan Paid, then the student generates a boarding pass on Boarding. Online payment gateway is not configured in this project.',
-  },
-];
+type ChatResult = {
+  answer: string;
+  sources: ChatSource[];
+  mode: 'rag' | 'live' | 'none';
+  retriever?: string;
+};
 
 function wants(text: string, patterns: RegExp[]) {
   return patterns.some((p) => p.test(text));
@@ -479,29 +461,30 @@ export async function answerChat(message: string, auth?: ChatAuth): Promise<Chat
     };
   }
 
-  const text = trimmed.toLowerCase();
-  const scored = FAQ.map((item) => ({
-    item,
-    score: item.keywords.reduce((sum, kw) => sum + (text.includes(kw) ? 1 : 0), 0),
-  }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-  if (scored.length === 0) {
-    const hints = isAdmin(auth.role)
-      ? 'Try: "list buses", "show routes", "running trips", "drivers", "fee summary".'
-      : 'Try: "my profile", "my fees", "my route", "my driver", "when is my bus", "ETA to my stop".';
+  // Hybrid RAG: TF-IDF cosine retrieval (ML service) over approved campus-bus knowledge,
+  // with local lexical fallback if ML is offline.
+  const env = loadEnv();
+  const rag = await retrieveRagChunks(env, trimmed, { topK: 3, role: auth.role });
+  const strong = rag.results.filter((r) => r.score >= 0.08);
+  if (strong.length) {
     return {
-      answer: `I could not match that to live transport data. Ask in English about your allowed topics. ${hints}`,
-      sources: [],
-      mode: 'none',
+      answer: synthesizeRagAnswer(strong),
+      sources: strong.map((c) => ({
+        title: c.title,
+        excerpt: c.text.slice(0, 140),
+        score: c.score,
+      })),
+      mode: 'rag',
+      retriever: `${rag.retriever}:${rag.source}`,
     };
   }
 
-  const top = scored.slice(0, 2);
+  const hints = isAdmin(auth.role)
+    ? 'Try: "list buses", "show routes", "running trips", "drivers", "fee summary", "how does emergency backup work?".'
+    : 'Try: "my profile", "my fees", "my route", "my driver", "when is my bus", "how does boarding QR work?", "WhatsApp guardian alert".';
   return {
-    answer: top.map((t) => t.item.answer).join('\n\n'),
-    sources: top.map((t) => ({ title: t.item.title, excerpt: t.item.answer.slice(0, 120) })),
-    mode: 'faq',
+    answer: `I could not find a strong match in live data or the RAG knowledge base. Ask in English about your allowed topics. ${hints}`,
+    sources: [],
+    mode: 'none',
   };
 }

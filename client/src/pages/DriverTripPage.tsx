@@ -45,10 +45,12 @@ export function DriverTripPage() {
   const auth = useAuth();
   const tracking = useDriverTracking();
   const [trips, setTrips] = useState<any[]>([]);
+  const [emergencies, setEmergencies] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [boardings, setBoardings] = useState<any[]>([]);
   const [scanAlerts, setScanAlerts] = useState<ScanAlert[]>([]);
   const [starting, setStarting] = useState(false);
+  const [emergencyBusy, setEmergencyBusy] = useState(false);
   const myTripIds = useRef(new Set<string>());
 
   useEffect(() => {
@@ -57,8 +59,12 @@ export function DriverTripPage() {
 
   async function load() {
     try {
-      const data = await transportApi.trips();
+      const [data, emg] = await Promise.all([
+        transportApi.trips(),
+        transportApi.emergencies().catch(() => ({ emergencies: [] })),
+      ]);
       setTrips(data.trips);
+      setEmergencies(emg.emergencies || []);
       const mine = new Set<string>();
       for (const t of data.trips) {
         if (t.state === 'SCHEDULED' || t.state === 'IN_PROGRESS') mine.add(String(t._id));
@@ -207,6 +213,68 @@ export function DriverTripPage() {
           title="Waiting for route assignment"
           message="Admin has not assigned a route/trip yet. Start trip works after Admin schedules a trip for your bus."
         />
+      ) : null}
+
+      {emergencies.length ? (
+        <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <h3 className="text-xl text-amber-900">Emergency backup assignments</h3>
+          {emergencies.map((em) => (
+            <div key={em._id} className="rounded-lg border bg-white p-3 text-sm">
+              <p className="font-medium">
+                {em.code} · {String(em.reason || '').replaceAll('_', ' ')} · {em.state}
+              </p>
+              <p className="text-[var(--color-muted)]">
+                Route {em.routeId?.code || '—'} · backup bus{' '}
+                {em.backupBusId?.registrationNumber || em.backupBusId?.code || '—'} · trip{' '}
+                {em.backupTripId?.code || '—'}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {em.state === 'APPROVED' ? (
+                  <Button
+                    variant="secondary"
+                    disabled={emergencyBusy}
+                    onClick={() => {
+                      setEmergencyBusy(true);
+                      void transportApi
+                        .acknowledgeEmergency(String(em._id))
+                        .then(load)
+                        .catch((err) =>
+                          setError(err instanceof ApiError ? err.message : 'Confirm failed'),
+                        )
+                        .finally(() => setEmergencyBusy(false));
+                    }}
+                  >
+                    Confirm backup duty
+                  </Button>
+                ) : null}
+                {em.state === 'APPROVED' || em.state === 'ACKNOWLEDGED' ? (
+                  <Button
+                    disabled={emergencyBusy || starting}
+                    onClick={() => {
+                      setEmergencyBusy(true);
+                      void transportApi
+                        .startEmergency(String(em._id))
+                        .then(async (res) => {
+                          await load();
+                          const id = String(res.trip?._id || em.backupTripId?._id || '');
+                          if (id) tracking.startRealGps(id);
+                        })
+                        .catch((err) =>
+                          setError(err instanceof ApiError ? err.message : 'Start failed'),
+                        )
+                        .finally(() => setEmergencyBusy(false));
+                    }}
+                  >
+                    Start backup service
+                  </Button>
+                ) : null}
+                <Link to="/live">
+                  <Button variant="ghost">Live map</Button>
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : null}
 
       <div className="flex flex-wrap gap-2">

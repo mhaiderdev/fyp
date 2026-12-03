@@ -10,6 +10,9 @@ import { useAuth } from '../context/AuthContext';
 import { ApiError, apiRequest } from '../services/apiClient';
 import { transportApi } from '../services/transportApi';
 import { formatCnic } from '../utils/cnic';
+import { isAlphabetName, joinFullName, sanitizeAlphabetInput } from '../utils/name';
+import { isValidPkPhone, phoneHint, sanitizePhoneInput } from '../utils/phone';
+import { isValidRollNumber, rollNumberHint, sanitizeRollInput } from '../utils/rollNumber';
 import { buildTripQrPayload } from '../utils/qrToken';
 
 function formatDateTime(value?: string | Date | null) {
@@ -29,8 +32,10 @@ export function MyFeesPage() {
   const [stopResults, setStopResults] = useState<any[]>([]);
   const [searchingStops, setSearchingStops] = useState(false);
   const [form, setForm] = useState({
-    fullName: '',
-    guardianName: '',
+    firstName: '',
+    lastName: '',
+    guardianFirstName: '',
+    guardianLastName: '',
     guardianAddress: '',
     studentAddress: '',
     studentPhone: '',
@@ -75,12 +80,39 @@ export function MyFeesPage() {
 
   async function apply(e: FormEvent) {
     e.preventDefault();
+    if (
+      !isAlphabetName(form.firstName) ||
+      !isAlphabetName(form.lastName) ||
+      !isAlphabetName(form.guardianFirstName) ||
+      !isAlphabetName(form.guardianLastName)
+    ) {
+      setError('First and last names may only contain letters (A–Z / a–z).');
+      return;
+    }
+    if (!isValidPkPhone(form.studentPhone) || !isValidPkPhone(form.guardianPhone)) {
+      setError(`Phone invalid. ${phoneHint()}`);
+      return;
+    }
+    if (!isValidRollNumber(form.rollNumber)) {
+      setError(`Roll number invalid. ${rollNumberHint()}`);
+      return;
+    }
     if (!form.routeId || !form.selectedStopName) {
       setError('Type your stop name, then select a matching route from the list.');
       return;
     }
     try {
-      await transportApi.applyBoardingCard(form);
+      await transportApi.applyBoardingCard({
+        fullName: joinFullName(form.firstName, form.lastName),
+        guardianName: joinFullName(form.guardianFirstName, form.guardianLastName),
+        guardianAddress: form.guardianAddress,
+        studentAddress: form.studentAddress,
+        studentPhone: form.studentPhone,
+        guardianPhone: form.guardianPhone,
+        rollNumber: form.rollNumber,
+        routeId: form.routeId,
+        selectedStopName: form.selectedStopName,
+      });
       setMessage('Application submitted. Fee voucher + challan generated — print and pay at Accounts.');
       await load();
     } catch (err) {
@@ -165,17 +197,43 @@ export function MyFeesPage() {
           <h3 className="col-span-full text-xl">Apply for transport / boarding fee</h3>
           <input
             className="min-w-0 w-full rounded-md border px-3 py-2"
-            placeholder="Full Name"
+            placeholder="First name (letters only)"
             required
-            value={form.fullName}
-            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+            pattern="[A-Za-z]+"
+            title="Letters only (A–Z / a–z)"
+            value={form.firstName}
+            onChange={(e) => setForm({ ...form, firstName: sanitizeAlphabetInput(e.target.value) })}
           />
           <input
             className="min-w-0 w-full rounded-md border px-3 py-2"
-            placeholder="Guardian's Name"
+            placeholder="Last name (letters only)"
             required
-            value={form.guardianName}
-            onChange={(e) => setForm({ ...form, guardianName: e.target.value })}
+            pattern="[A-Za-z]+"
+            title="Letters only (A–Z / a–z)"
+            value={form.lastName}
+            onChange={(e) => setForm({ ...form, lastName: sanitizeAlphabetInput(e.target.value) })}
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Guardian first name (letters only)"
+            required
+            pattern="[A-Za-z]+"
+            title="Letters only (A–Z / a–z)"
+            value={form.guardianFirstName}
+            onChange={(e) =>
+              setForm({ ...form, guardianFirstName: sanitizeAlphabetInput(e.target.value) })
+            }
+          />
+          <input
+            className="min-w-0 w-full rounded-md border px-3 py-2"
+            placeholder="Guardian last name (letters only)"
+            required
+            pattern="[A-Za-z]+"
+            title="Letters only (A–Z / a–z)"
+            value={form.guardianLastName}
+            onChange={(e) =>
+              setForm({ ...form, guardianLastName: sanitizeAlphabetInput(e.target.value) })
+            }
           />
           <input
             className="min-w-0 w-full rounded-md border px-3 py-2"
@@ -193,24 +251,32 @@ export function MyFeesPage() {
           />
           <input
             className="min-w-0 w-full rounded-md border px-3 py-2"
-            placeholder="Student Phone Number"
+            placeholder="Student phone e.g. 03084456467"
             required
+            inputMode="numeric"
+            pattern="(0\d{10}|92\d{10})"
+            title={phoneHint()}
             value={form.studentPhone}
-            onChange={(e) => setForm({ ...form, studentPhone: e.target.value })}
+            onChange={(e) => setForm({ ...form, studentPhone: sanitizePhoneInput(e.target.value) })}
           />
           <input
             className="min-w-0 w-full rounded-md border px-3 py-2"
-            placeholder="Guardian Phone Number"
+            placeholder="Guardian phone e.g. 923084456467"
             required
+            inputMode="numeric"
+            pattern="(0\d{10}|92\d{10})"
+            title={phoneHint()}
             value={form.guardianPhone}
-            onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
+            onChange={(e) => setForm({ ...form, guardianPhone: sanitizePhoneInput(e.target.value) })}
           />
           <input
             className="min-w-0 w-full rounded-md border px-3 py-2"
-            placeholder="Roll Number"
+            placeholder="Roll e.g. SP-23/BSCS/070"
             required
+            pattern="[A-Za-z]{2,}-\d{2}/[A-Za-z]{2,}/\d{3}"
+            title={rollNumberHint()}
             value={form.rollNumber}
-            onChange={(e) => setForm({ ...form, rollNumber: e.target.value })}
+            onChange={(e) => setForm({ ...form, rollNumber: sanitizeRollInput(e.target.value) })}
           />
           <label className="col-span-full text-sm">
             Your stop name
@@ -653,7 +719,13 @@ export function ChatbotPage() {
         'How does boarding QR work?',
       ];
   const [message, setMessage] = useState(suggestions[0]);
-  const [result, setResult] = useState<{ q: string; a: string; mode?: string } | null>(null);
+  const [result, setResult] = useState<{
+    q: string;
+    a: string;
+    mode?: string;
+    sources?: Array<{ title: string; excerpt: string; score?: number }>;
+    retriever?: string;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -666,7 +738,13 @@ export function ChatbotPage() {
     setResult(null);
     try {
       const res = await transportApi.chat(q);
-      setResult({ q, a: res.answer, mode: res.mode });
+      setResult({
+        q,
+        a: res.answer,
+        mode: res.mode,
+        sources: res.sources,
+        retriever: (res as { retriever?: string }).retriever,
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Assistant request failed');
     } finally {
@@ -679,7 +757,8 @@ export function ChatbotPage() {
       <div>
         <h2 className="text-3xl">Transport assistant</h2>
         <p className="mt-1 text-sm text-[var(--color-muted)]">
-          Ask in English. Answers use live database data for your role
+          Ask in English. Hybrid RAG retrieves approved knowledge (TF-IDF) and merges live MongoDB
+          answers for your role
           {isAdmin
             ? ' (fleet, routes, drivers, running trips — not other students’ private records)'
             : ' (your profile, fees, route, driver name/bus plate, ETA only)'}.
@@ -687,8 +766,8 @@ export function ChatbotPage() {
       </div>
       <Notification
         tone="info"
-        title="Live retrieval assistant"
-        message="No external LLM is required. The assistant reads buses, routes, trips, fees, and your own profile from MongoDB."
+        title="Hybrid RAG assistant"
+        message="Retriever: TF-IDF + cosine similarity over campus-bus docs (ML service). Live facts still come from MongoDB. No external ChatGPT/OpenAI key is required."
       />
       {error ? <Notification tone="error" title="Error" message={error} /> : null}
       <div className="flex flex-wrap gap-2">
@@ -714,7 +793,22 @@ export function ChatbotPage() {
             <p className="font-medium text-[var(--color-primary)]">You: {result.q}</p>
             <p className="whitespace-pre-wrap">{result.a}</p>
             {result.mode ? (
-              <p className="text-xs text-[var(--color-muted)]">Mode: {result.mode}</p>
+              <p className="text-xs text-[var(--color-muted)]">
+                Mode: {result.mode}
+                {result.retriever ? ` · ${result.retriever}` : ''}
+              </p>
+            ) : null}
+            {result.sources?.length ? (
+              <div className="space-y-1 border-t pt-2 text-xs text-[var(--color-muted)]">
+                <p className="font-medium text-[var(--color-ink)]">Sources</p>
+                {result.sources.map((s) => (
+                  <p key={`${s.title}-${s.excerpt}`}>
+                    {s.title}
+                    {typeof s.score === 'number' ? ` (score ${s.score.toFixed(2)})` : ''}
+                    {s.excerpt ? ` — ${s.excerpt}` : ''}
+                  </p>
+                ))}
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -1005,6 +1099,10 @@ export function DriversPage() {
         className="grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-3"
         onSubmit={(e) => {
           e.preventDefault();
+          if (form.phone && !isValidPkPhone(form.phone)) {
+            setError(`Phone invalid. ${phoneHint()}`);
+            return;
+          }
           void transportApi
             .createDriver(form)
             .then(load)
@@ -1033,9 +1131,12 @@ export function DriversPage() {
         />
         <input
           className="rounded-md border px-3 py-2"
-          placeholder="Phone"
+          placeholder="Phone e.g. 03084456467"
+          inputMode="numeric"
+          pattern="(0\d{10}|92\d{10})"
+          title={phoneHint()}
           value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          onChange={(e) => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
         />
         <Button type="submit">Link driver profile</Button>
       </form>

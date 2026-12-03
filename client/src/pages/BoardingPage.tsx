@@ -169,12 +169,23 @@ export function BoardingPage() {
 
       if (result.whatsapp?.sent) {
         setGuardianWaUrl(null);
-        setMessage(baseMsg);
+        setMessage(`${baseMsg} Guardian WhatsApp alert sent.`);
       } else if (waUrl) {
         setGuardianWaUrl(waUrl);
-        setMessage(`${baseMsg} Auto WhatsApp not linked yet — tap the button below only as fallback.`);
+        setMessage(
+          `${baseMsg} Opening WhatsApp with this student's guardian locations — tap Send in WhatsApp.`,
+        );
+        // After async GPS/API, window.open is often blocked. Navigate this tab to wa.me
+        // so the parent chat always opens with the location message pre-filled.
+        window.setTimeout(() => {
+          window.location.href = waUrl;
+        }, 400);
       } else {
-        setMessage(baseMsg);
+        setMessage(
+          result.whatsapp?.detail
+            ? `${baseMsg} ${result.whatsapp.detail}`
+            : baseMsg,
+        );
       }
       setScanToken(extracted);
       await load();
@@ -558,7 +569,7 @@ export function BoardingPage() {
             {verifyingScan ? 'Verifying…' : 'Scan / verify'}
           </Button>
           {guardianWaUrl ? (
-            <Button variant="secondary" onClick={() => openGuardianWhatsApp(guardianWaUrl)}>
+            <Button onClick={() => openGuardianWhatsApp(guardianWaUrl)}>
               Send locations to guardian WhatsApp
             </Button>
           ) : null}

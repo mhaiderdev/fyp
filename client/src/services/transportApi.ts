@@ -97,8 +97,48 @@ export const transportApi = {
     apiRequest(`/notifications/${id}/read`, { method: 'POST' }),
   readAllNotifications: () => apiRequest('/notifications/read-all', { method: 'POST' }),
   chat: (message: string) =>
-    apiRequest<{ answer: string; sources: any[]; mode: string; note?: string }>('/chat', {
+    apiRequest<{
+      answer: string;
+      sources: Array<{ title: string; excerpt: string; score?: number }>;
+      mode: string;
+      retriever?: string;
+      note?: string;
+    }>('/chat', {
       method: 'POST',
       body: { message },
+    }),
+  emergencies: () => apiRequest<{ emergencies: any[] }>('/transport/emergencies'),
+  emergency: (id: string) =>
+    apiRequest<{ emergency: any; students: any[]; studentCount: number }>(
+      `/transport/emergencies/${id}`,
+    ),
+  createEmergency: (body: unknown) =>
+    apiRequest<{ emergency: any }>('/transport/emergencies', { method: 'POST', body }),
+  assignEmergencyBackup: (id: string, body: unknown) =>
+    apiRequest<{ emergency: any }>(`/transport/emergencies/${id}/assign-backup`, {
+      method: 'POST',
+      body,
+    }),
+  approveEmergency: (id: string, body?: unknown) =>
+    apiRequest<{ emergency: any }>(`/transport/emergencies/${id}/approve`, {
+      method: 'POST',
+      body: body ?? {},
+    }),
+  acknowledgeEmergency: (id: string) =>
+    apiRequest<{ emergency: any }>(`/transport/emergencies/${id}/acknowledge`, {
+      method: 'POST',
+    }),
+  startEmergency: (id: string) =>
+    apiRequest<{ emergency: any; trip: any }>(`/transport/emergencies/${id}/start`, {
+      method: 'POST',
+    }),
+  completeEmergency: (id: string) =>
+    apiRequest<{ emergency: any }>(`/transport/emergencies/${id}/complete`, {
+      method: 'POST',
+    }),
+  cancelEmergency: (id: string, reason: string) =>
+    apiRequest<{ emergency: any }>(`/transport/emergencies/${id}/cancel`, {
+      method: 'POST',
+      body: { reason },
     }),
 };

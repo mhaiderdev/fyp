@@ -241,7 +241,14 @@ export function createTransportRoutes(_env: EnvConfig, auth: AuthMiddleware): Ro
         .object({
           userId: z.string().min(1),
           licenseNumber: z.string().min(3).max(64),
-          phone: z.string().max(30).optional(),
+          phone: z
+            .string()
+            .trim()
+            .transform((v) => v.replace(/\D/g, ''))
+            .refine((v) => !v || /^(0\d{10}|92\d{10})$/.test(v), {
+              message: 'Phone must be 03084456467 or 923084456467',
+            })
+            .optional(),
           emergencyContact: z.string().max(120).optional(),
           notes: z.string().max(500).optional(),
         })

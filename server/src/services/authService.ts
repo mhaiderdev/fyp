@@ -3,6 +3,7 @@ import type { EnvConfig } from '../config/env.js';
 import { User } from '../models/User.js';
 import type { Role } from '../types/roles.js';
 import { AppError } from '../utils/errors.js';
+import { cnicDigits, formatCnic } from '../utils/cnic.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { writeAuditLog } from '../utils/audit.js';
 import {
@@ -131,12 +132,73 @@ export function createAuthService(env: EnvConfig) {
     return user;
   }
 
+  async function resetPassword(
+    input: { email: string; cnic: string; password: string },
+    ipAddress?: string,
+  ) {
+    const email = input.email.trim().toLowerCase();
+    const user = await User.findOne({ email }).select('+passwordHash +cnic');
+    if (!user) {
+      throw new AppError('No student/driver account found for this email and CNIC', 404, 'NOT_FOUND');
+    }
+
+    if (user.role === 'SYSTEM_ADMIN' || user.role === 'TRANSPORT_MANAGER') {
+      throw new AppError(
+        'Admin passwords cannot be reset from the login page. Contact a system administrator.',
+        403,
+        'ADMIN_RESET_FORBIDDEN',
+      );
+    }
+
+    if (user.role !== 'STUDENT_STAFF' && user.role !== 'DRIVER') {
+      throw new AppError('Password reset is only for students and drivers', 403, 'FORBIDDEN');
+    }
+
+    if (user.status === 'DISABLED') {
+      throw new AppError('Account is disabled', 403, 'ACCOUNT_DISABLED');
+    }
+
+    const wanted = cnicDigits(input.cnic);
+    let stored = cnicDigits(user.cnic || '');
+
+    if (!stored || stored.length !== 13) {
+      if (user.role === 'DRIVER') {
+        const { DriverProfile } = await import('../models/DriverProfile.js');
+        const profile = await DriverProfile.findOne({ userId: user._id }).select('cnic');
+        stored = cnicDigits(profile?.cnic || '');
+      } else {
+        const { StudentStaffProfile } = await import('../models/StudentStaffProfile.js');
+        const profile = await StudentStaffProfile.findOne({ userId: user._id }).select('cnic');
+        stored = cnicDigits((profile as { cnic?: string } | null)?.cnic || '');
+      }
+    }
+
+    if (!stored || stored !== wanted) {
+      throw new AppError('Email and CNIC do not match our records', 400, 'CNIC_MISMATCH');
+    }
+
+    user.passwordHash = await hashPassword(input.password);
+    if (!user.cnic) user.cnic = formatCnic(input.cnic);
+    await user.save();
+
+    await writeAuditLog({
+      actorId: user._id,
+      action: 'auth.reset_password',
+      targetType: 'User',
+      targetId: String(user._id),
+      ipAddress,
+    });
+
+    return { email: user.email, role: user.role };
+  }
+
   return {
     setAuthCookies,
     clearAuthCookies,
     login,
     logout,
     getCurrentUser,
+    resetPassword,
     hashPassword,
   };
 }

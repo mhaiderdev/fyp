@@ -167,13 +167,41 @@ export function createFeeRoutes(env: EnvConfig, auth: AuthMiddleware): Router {
     asyncHandler(async (req, res) => {
       const body = z
         .object({
-          fullName: z.string().min(2).max(120),
-          guardianName: z.string().min(2).max(120),
+          fullName: z
+            .string()
+            .trim()
+            .min(3)
+            .max(120)
+            .regex(/^[A-Za-z]+(?: [A-Za-z]+)+$/, 'Full name may only contain letters'),
+          guardianName: z
+            .string()
+            .trim()
+            .min(3)
+            .max(120)
+            .regex(/^[A-Za-z]+(?: [A-Za-z]+)+$/, 'Guardian name may only contain letters'),
           guardianAddress: z.string().min(5).max(300),
           studentAddress: z.string().min(5).max(300),
-          studentPhone: z.string().min(10).max(30),
-          guardianPhone: z.string().min(10).max(30),
-          rollNumber: z.string().min(2).max(64),
+          studentPhone: z
+            .string()
+            .trim()
+            .transform((v) => v.replace(/\D/g, ''))
+            .refine((v) => /^(0\d{10}|92\d{10})$/.test(v), {
+              message: 'Phone must be 03084456467 or 923084456467',
+            }),
+          guardianPhone: z
+            .string()
+            .trim()
+            .transform((v) => v.replace(/\D/g, ''))
+            .refine((v) => /^(0\d{10}|92\d{10})$/.test(v), {
+              message: 'Phone must be 03084456467 or 923084456467',
+            }),
+          rollNumber: z
+            .string()
+            .trim()
+            .transform((v) => v.toUpperCase())
+            .refine((v) => /^[A-Z]{2,}-\d{2}\/[A-Z]{2,}\/\d{3}$/.test(v), {
+              message: 'Roll number must look like SP-23/BSCS/070',
+            }),
           routeId: z.string().min(1),
           selectedStopName: z.string().min(1).max(120).optional(),
         })

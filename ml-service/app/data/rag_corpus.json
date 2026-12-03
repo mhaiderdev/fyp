@@ -1,0 +1,86 @@
+[
+  {
+    "id": "tracking",
+    "title": "Live bus tracking",
+    "tags": ["tracking", "gps", "map", "live"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF", "DRIVER"],
+    "text": "Live Tracking shows campus buses on the map when the assigned driver has started the trip and is sharing GPS from My trips. Students only see buses on their registered route. If GPS is off on the driver website, the bus marker will not move."
+  },
+  {
+    "id": "boarding-qr",
+    "title": "Boarding QR scan",
+    "tags": ["boarding", "qr", "scan", "pass"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF", "DRIVER"],
+    "text": "Drivers show the trip QR on My trips. Students open Boarding, scan or paste the QR, and the server verifies fee/pass eligibility. The first accepted scan counts one seat. Re-scanning the same QR notifies the driver again without adding another seat. Allow phone GPS at scan time so guardian location alerts include student coordinates."
+  },
+  {
+    "id": "fees",
+    "title": "Fees and boarding pass",
+    "tags": ["fees", "challan", "voucher", "payment", "pass"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF"],
+    "text": "Students apply for transport on My fees, receive a voucher/challan, and pay offline. Admin marks the challan Paid. After payment the student generates a boarding pass on the Boarding page. An online payment gateway is not configured in this project."
+  },
+  {
+    "id": "eta",
+    "title": "ETA predictions",
+    "tags": ["eta", "arrival", "when", "delay"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF"],
+    "text": "ETA uses the FastAPI ML service with a scikit-learn model trained for remaining travel time. If the model is unavailable, the Express API falls back to a documented distance-over-assumed-speed heuristic. ETA is shown for the student's selected stop on a running trip of their assigned route."
+  },
+  {
+    "id": "emergency",
+    "title": "Emergency backup bus",
+    "tags": ["emergency", "breakdown", "accident", "backup"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF", "DRIVER"],
+    "text": "When a bus has a problem, Admin creates an Emergency incident with reason, route, and affected bus. Admin assigns a different ACTIVE backup bus and an existing backup driver, then approves. The regular trip is cancelled and a backup trip is created on the same route. Students on that route get an alert. The backup driver confirms duty and starts backup service from My trips. Live Tracking can show the backup bus."
+  },
+  {
+    "id": "whatsapp-guardian",
+    "title": "Guardian WhatsApp location alerts",
+    "tags": ["whatsapp", "guardian", "parent", "location", "alert"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF"],
+    "text": "After a successful boarding QR scan, the system builds a WhatsApp message with student and driver locations plus a live tracking link for that student's guardian phone. If the university WhatsApp web gateway is linked in Admin Settings, the message can auto-send. Otherwise WhatsApp opens on the student device with the guardian chat pre-filled so they can tap Send."
+  },
+  {
+    "id": "roles",
+    "title": "Who can use which features",
+    "tags": ["roles", "admin", "student", "driver", "permissions"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF", "DRIVER"],
+    "text": "SYSTEM_ADMIN manages users, buses, routes, trips, fees, emergencies, WhatsApp settings, and analytics. Drivers register with @lgu.edu.pk email, Punjab bus plate, and seat capacity, then Admin assigns a route. Students register with CNIC and use My fees, Boarding, Live Tracking, and the Assistant for their own data only."
+  },
+  {
+    "id": "driver-plate",
+    "title": "Driver bus plate format",
+    "tags": ["driver", "plate", "registration", "punjab"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "DRIVER"],
+    "text": "Driver registration requires a Punjab number plate in format AAA-00-0000, for example LEA-22-1234. Bus name must be letters only. Phone uses Pakistan mobile format such as 0300-0000000."
+  },
+  {
+    "id": "student-roll",
+    "title": "Student roll number format",
+    "tags": ["student", "roll", "university", "register"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF"],
+    "text": "Student university roll numbers follow PREFIX-YY/DEPT/NNN, for example SP-23/BSCS/070. Admin-created student accounts also require @lgu.edu.pk email and an alphabet-only full name."
+  },
+  {
+    "id": "assistant-privacy",
+    "title": "Assistant privacy rules",
+    "tags": ["assistant", "chat", "privacy", "rag"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF"],
+    "text": "The transport assistant uses Retrieval-Augmented Generation over approved campus-bus knowledge plus role-scoped live MongoDB data. Students only receive their own profile, fees, route, driver name/bus plate, and ETA. Admin can ask about fleet, routes, drivers, running trips, and fee counts, but not dump other students' private records in chat."
+  },
+  {
+    "id": "trips",
+    "title": "Trips and driver duty",
+    "tags": ["trip", "schedule", "start", "driver"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "DRIVER", "STUDENT_STAFF"],
+    "text": "Admin schedules trips with route, bus, and driver. Drivers open My trips, start the assigned trip, keep GPS sharing on, and display the boarding QR. Trip states include SCHEDULED, IN_PROGRESS, COMPLETED, and CANCELLED. Emergency approval may cancel the affected trip so a backup trip can run."
+  },
+  {
+    "id": "routes-stops",
+    "title": "Routes and stops",
+    "tags": ["route", "stop", "fare", "campus"],
+    "roles": ["SYSTEM_ADMIN", "TRANSPORT_MANAGER", "STUDENT_STAFF", "DRIVER"],
+    "text": "Campus routes such as R-01 have ordered stops and a fare. Students are assigned one route and choose a boarding stop. Ask the assistant for live route lists or your own route stops; Admin can ask for any active route's stop list."
+  }
+]

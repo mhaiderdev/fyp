@@ -25,8 +25,7 @@ export function OverviewPage() {
           </div>
         ) : (
           <p className="mt-4 text-sm text-[var(--color-muted)]">
-            Signed in as {auth.user?.name} ({auth.user?.role}). Use the navigation for role-specific
-            tools. Backend authorization remains authoritative.
+            Signed in as {auth.user?.name} ({auth.user?.role}).
           </p>
         )}
       </section>
