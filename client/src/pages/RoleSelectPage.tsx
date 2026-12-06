@@ -11,7 +11,7 @@ export function RoleSelectPage() {
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <Link
             to="/register/student"
-            className="role-card rounded-2xl border border-[var(--color-border)] bg-white p-6"
+            className="role-card rounded-3xl border border-[var(--color-border)] bg-white p-6 shadow-sm"
           >
             <h2 className="text-2xl">Student</h2>
             <p className="mt-2 text-sm text-[var(--color-muted)]">
@@ -20,7 +20,7 @@ export function RoleSelectPage() {
           </Link>
           <Link
             to="/register/driver"
-            className="role-card rounded-2xl border border-[var(--color-border)] bg-white p-6"
+            className="role-card rounded-3xl border border-[var(--color-border)] bg-white p-6 shadow-sm"
           >
             <h2 className="text-2xl">Driver</h2>
             <p className="mt-2 text-sm text-[var(--color-muted)]">

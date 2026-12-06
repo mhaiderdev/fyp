@@ -21,16 +21,16 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[var(--color-border)] bg-white px-4 py-10 text-center text-sm text-[var(--color-muted)]">
+      <div className="rounded-2xl border border-dashed border-[var(--color-border)] bg-white px-4 py-12 text-center text-sm text-[var(--color-muted)] shadow-sm">
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-white">
+    <div className="overflow-x-auto rounded-2xl border border-[var(--color-border)] bg-white shadow-sm">
       <table className="min-w-full text-left text-sm">
-        <thead className="bg-slate-50 text-[var(--color-muted)]">
+        <thead className="bg-[#f8f4ee] text-[var(--color-muted)]">
           <tr>
             {columns.map((column) => (
               <th key={column.key} className="px-4 py-3 font-semibold">

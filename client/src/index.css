@@ -1,19 +1,20 @@
 @import 'tailwindcss';
 
 :root {
-  --color-bg: #f3f5f8;
+  --color-bg: #f6f3ec;
   --color-surface: #ffffff;
-  --color-ink: #152033;
-  --color-muted: #5b6b7f;
-  --color-border: #d7dee8;
-  --color-primary: #1f4e79;
-  --color-primary-dark: #163a5b;
-  --color-accent: #0f766e;
+  --color-ink: #1c1917;
+  --color-muted: #78716c;
+  --color-border: #e6ddd0;
+  --color-primary: #0f3d3e;
+  --color-primary-dark: #0a2c2d;
+  --color-accent: #e07a3d;
+  --color-sidebar: #102a2b;
   --color-warning: #b45309;
-  --color-danger: #b91c1c;
-  --color-success: #15803d;
-  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-display: 'Source Serif 4', Georgia, serif;
+  --color-danger: #be123c;
+  --color-success: #047857;
+  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
 }
 
 * {
@@ -31,8 +32,9 @@ body {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background:
-    radial-gradient(circle at top left, rgba(31, 78, 121, 0.08), transparent 28%),
-    linear-gradient(180deg, #eef2f7 0%, var(--color-bg) 45%, #e8edf4 100%);
+    radial-gradient(circle at 0% 0%, rgba(224, 122, 61, 0.14), transparent 26%),
+    radial-gradient(circle at 100% 0%, rgba(15, 61, 62, 0.08), transparent 32%),
+    var(--color-bg);
 }
 
 h1,
@@ -79,7 +81,21 @@ textarea {
 .form-card select:focus,
 .form-card textarea:focus {
   transform: translateY(-1px);
-  box-shadow: 0 0 0 3px rgba(31, 78, 121, 0.15);
+  box-shadow: 0 0 0 4px rgba(224, 122, 61, 0.18);
+}
+
+input,
+select,
+textarea {
+  background: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(15, 61, 62, 0.12);
 }
 
 .role-card {
@@ -88,7 +104,15 @@ textarea {
 
 .role-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 30px rgba(21, 32, 51, 0.12);
+  border-color: var(--color-accent);
+  box-shadow: 0 16px 36px rgba(16, 42, 43, 0.12);
+}
+
+main .rounded-xl.border,
+main .rounded-2xl.border,
+main .form-card {
+  background: var(--color-surface);
+  box-shadow: 0 10px 30px rgba(16, 42, 43, 0.05);
 }
 
 button {

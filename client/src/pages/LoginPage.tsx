@@ -98,7 +98,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md animate-fade-up rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
+      <div className="w-full max-w-md animate-fade-up rounded-3xl border border-[var(--color-border)] bg-white p-7 shadow-[0_20px_50px_rgba(16,42,43,0.08)]">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
           Lahore Garrison University
         </p>

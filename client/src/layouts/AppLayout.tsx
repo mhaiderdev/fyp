@@ -35,6 +35,13 @@ const navItems: NavItem[] = [
   { to: '/system-status', label: 'Status', roles: ['SYSTEM_ADMIN'] },
 ];
 
+function roleLabel(role: string) {
+  if (role === 'SYSTEM_ADMIN') return 'Admin';
+  if (role === 'STUDENT_STAFF') return 'Student';
+  if (role === 'DRIVER') return 'Driver';
+  return role;
+}
+
 export function AppLayout() {
   const auth = useAuth();
   const [unread, setUnread] = useState(0);
@@ -74,24 +81,48 @@ export function AppLayout() {
   });
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-[var(--color-border)] bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
-                Lahore Garrison University
-              </p>
-              <h1 className="text-2xl text-[var(--color-primary)]">
-                {import.meta.env.VITE_APP_NAME || 'LGU Smart AI Bus'}
-              </h1>
-            </div>
+    <div className="min-h-screen lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+      <aside className="bg-[var(--color-sidebar)] text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        <div className="px-5 pb-4 pt-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--color-accent)]">
+            Lahore Garrison University
+          </p>
+          <h1 className="mt-2 font-[family-name:var(--font-display)] text-[1.65rem] leading-tight text-white">
+            {import.meta.env.VITE_APP_NAME || 'LGU Smart AI Bus'}
+          </h1>
+        </div>
+        <nav className="flex gap-2 overflow-x-auto px-3 pb-4 lg:block lg:space-y-1 lg:overflow-visible lg:px-3" aria-label="Primary">
+          {deduped.map((item) => (
+            <NavLink
+              key={`${item.to}-${item.label}`}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                cn(
+                  'block shrink-0 rounded-xl px-3 py-2.5 text-sm font-semibold transition',
+                  isActive
+                    ? 'bg-[var(--color-accent)] text-white shadow-sm'
+                    : 'text-white/75 hover:bg-white/10 hover:text-white',
+                )
+              }
+            >
+              {item.label}
+              {item.to === '/notifications' && unread > 0 ? ` (${unread})` : ''}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-bg)]/85 backdrop-blur">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <p className="text-sm text-[var(--color-muted)]">Campus transport desk</p>
             <div className="flex items-center gap-2 text-sm">
               {auth.status === 'authenticated' && auth.user ? (
                 <>
-                  <span className="text-[var(--color-muted)]">
-                    {auth.user.name} · {auth.user.role}
-                    {unread ? ` · ${unread} alerts` : ''}
+                  <span className="hidden rounded-full bg-white px-3 py-1.5 font-semibold text-[var(--color-ink)] shadow-sm sm:inline">
+                    {auth.user.name}
+                    <span className="ml-2 text-[var(--color-accent)]">{roleLabel(auth.user.role)}</span>
                   </span>
                   <Button variant="secondary" onClick={() => void auth.logout()}>
                     Log out
@@ -101,35 +132,16 @@ export function AppLayout() {
                 <span className="text-[var(--color-muted)]">Checking session…</span>
               ) : (
                 <NavLink to="/login">
-                  <Button variant="secondary">Sign in</Button>
+                  <Button>Sign in</Button>
                 </NavLink>
               )}
             </div>
           </div>
-          <nav className="flex flex-wrap gap-2" aria-label="Primary">
-            {deduped.map((item) => (
-              <NavLink
-                key={`${item.to}-${item.label}`}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-md px-3 py-2 text-sm font-medium transition',
-                    isActive
-                      ? 'bg-[var(--color-primary)] text-white'
-                      : 'text-[var(--color-muted)] hover:bg-slate-100 hover:text-[var(--color-ink)]',
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden px-4 py-8">
-        <Outlet />
-      </main>
+        </header>
+        <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden px-4 py-8 sm:px-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

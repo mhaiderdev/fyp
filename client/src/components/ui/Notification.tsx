@@ -18,7 +18,7 @@ export function Notification({
   message: string;
 }) {
   return (
-    <div className={cn('rounded-lg border px-4 py-3', tones[tone])} role="status">
+    <div className={cn('rounded-2xl border px-4 py-3 shadow-sm', tones[tone])} role="status">
       <p className="font-semibold">{title}</p>
       <p className="mt-1 text-sm opacity-90">{message}</p>
     </div>

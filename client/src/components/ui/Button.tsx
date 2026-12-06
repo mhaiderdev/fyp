@@ -8,11 +8,12 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)]',
+  primary:
+    'bg-[var(--color-primary)] text-white shadow-sm hover:bg-[var(--color-primary-dark)]',
   secondary:
-    'bg-white text-[var(--color-ink)] border border-[var(--color-border)] hover:bg-slate-50',
-  danger: 'bg-[var(--color-danger)] text-white hover:bg-red-800',
-  ghost: 'bg-transparent text-[var(--color-primary)] hover:bg-slate-100',
+    'bg-white text-[var(--color-ink)] border border-[var(--color-border)] shadow-sm hover:border-[var(--color-primary)] hover:bg-[#fffaf5]',
+  danger: 'bg-[var(--color-danger)] text-white shadow-sm hover:bg-rose-800',
+  ghost: 'bg-transparent text-[var(--color-primary)] hover:bg-white',
 };
 
 export function Button({ className, variant = 'primary', type = 'button', ...props }: ButtonProps) {
@@ -20,7 +21,7 @@ export function Button({ className, variant = 'primary', type = 'button', ...pro
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         className,
       )}

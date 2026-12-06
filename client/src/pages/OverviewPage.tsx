@@ -8,7 +8,7 @@ export function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
+      <section className="overflow-hidden rounded-3xl border border-[var(--color-border)] bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge label="Full system" tone="success" />
           <StatusBadge label="Auth + transport + tracking + ETA + fees" tone="info" />
